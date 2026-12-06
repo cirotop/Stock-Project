@@ -1,0 +1,294 @@
+@startuml Diagrama_de_Clases
+' Diagrama de Clases - Stock Project (control de stock por lote)
+' Basado en Modificaciones/04-Diccionario De Datos/Diccionario_de_Datos.md,
+' Modificaciones/02-Requerimientos, Modificaciones/03-Reglas De Negocio/Reglas_de_Negocio.md,
+' Modificaciones/01-Entrevistas/Entrevista_#7 y Modificaciones/05-Caso De Uso/Casos_de_Uso.md.
+' Alcance: solo control de stock. Fuera de alcance: ventas, precios, clientes,
+' cuenta corriente, medios de pago, caja, facturacion y proveedores.
+' Las entidades se identifican por su clave natural. El Lote se identifica solo por su
+' numero, unico en todo el sistema (RN-03).
+' Cada lote reparte sus unidades en cuatro cantidades (RN-05). "Vencido" no se guarda:
+' se calcula con la fecha de vencimiento (RN-20).
+' Toda operacion de stock es un Movimiento con un DetalleMovimiento por lote y tipo de
+' cantidad afectada (RN-07).
+' Cada clase es responsable de sus propios datos: el alta es una operacion de clase
+' ({static}) de la clase que se crea, y recibe el usuario que la ejecuta.
+' Los registros <<Singleton>> guardan las colecciones y resuelven busquedas y listados.
+' Hay un controlador por caso de uso; sus operaciones son las operaciones de sistema
+' de los diagramas de secuencia.
+
+skinparam shadowing false
+skinparam roundcorner 5
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam class {
+  BackgroundColor #FDFDFD
+  BorderColor #444444
+  ArrowColor #444444
+  HeaderBackgroundColor #DDE7F3
+}
+
+' ===================== Enumeraciones =====================
+
+enum TipoRol {
+  ADMINISTRADOR
+  EMPLEADO
+}
+
+enum TipoMovimiento {
+  INGRESO
+  SALIDA
+  FALLA
+  TRASLADO
+  RETIRO_FABRICA
+  AJUSTE
+}
+
+enum TipoCantidad {
+  VIGENTES_SANAS
+  VIGENTES_FALLADAS
+  VENCIDOS_POR_VENCIMIENTO
+  VENCIDOS_POR_FALLA
+}
+
+class RenglonSalida <<datatype>> {
+  + codigoBarras : String
+  + nroLote : String
+  + cantidad : int
+}
+
+class PanelAlertas <<datatype>> {
+  + stockBajo : Producto[]
+  + proximosAVencer : Lote[]
+  + vencidosEnVigentes : Lote[]
+  + falladosSinTrasladar : Lote[]
+}
+
+class ConsultaStock <<datatype>> {
+  + producto : Producto
+  + stockDisponible : int
+  + lotes : Lote[]
+}
+
+' ===================== Seguridad =====================
+
+class Rol {
+  - nombreRol : TipoRol  <<clave>>
+  - descripcionRol : String
+  --
+  + getNombreRol() : TipoRol
+  + tienePermisoTotal() : boolean
+}
+
+class RegistroDeUsuarios <<Singleton>> {
+  --
+  + buscarUsuario(nombreUsuario : String) : Usuario
+  + buscarRol(nombreRol : TipoRol) : Rol
+  + agregarUsuario(usuario : Usuario) : void
+}
+
+class Usuario {
+  - nombreUsuario : String  <<clave>>
+  - contraseña : String
+  - nombreCompleto : String
+  - estadoUsuario : boolean
+  --
+  + {static} crear(nombreUsuario : String, contraseña : String, nombreCompleto : String, rol : Rol, responsable : Usuario) : Usuario
+  + modificar(nombreCompleto : String, contraseña : String, rol : Rol) : void
+  + darBaja() : void
+  + esAdministrador() : boolean
+  + estaActivo() : boolean
+  + getNombreUsuario() : String
+}
+
+' ===================== Catalogo =====================
+
+class RegistroDeCategorias <<Singleton>> {
+  --
+  + buscarCategoria(nombreCategoria : String) : Categoria
+  + agregarCategoria(categoria : Categoria) : void
+}
+
+class Categoria {
+  - nombreCategoria : String  <<clave>>
+  - descripcionCategoria : String
+  --
+  + {static} crear(nombreCategoria : String, descripcionCategoria : String, responsable : Usuario) : Categoria
+  + modificar(descripcionCategoria : String) : void
+  + getNombreCategoria() : String
+}
+
+class RegistroDeProductos <<Singleton>> {
+  --
+  + buscarProducto(codigoBarras : String) : Producto
+  + agregarProducto(producto : Producto) : void
+  + listarStockBajo() : Producto[]
+}
+
+class Producto {
+  - codigoBarras : String  <<clave>>
+  - nombreProducto : String
+  - presentacion : String
+  - descripcionProducto : String
+  - stockMinimo : int
+  - estadoProducto : boolean
+  --
+  + {static} crear(codigoBarras : String, nombreProducto : String, presentacion : String, descripcionProducto : String, categoria : Categoria, stockMinimo : int, responsable : Usuario) : Producto
+  + modificar(nombreProducto : String, presentacion : String, descripcionProducto : String, categoria : Categoria, stockMinimo : int) : void
+  + darBaja() : void
+  + estaActivo() : boolean
+  + getCodigoBarras() : String
+  + agregarLote(lote : Lote) : void
+  + getLotes() : Lote[]
+  + getStockMinimo() : int
+  + getLotesDisponibles() : Lote[]
+  + getStockDisponible() : int
+  + tieneStockBajo() : boolean
+}
+
+' ===================== Stock por lote =====================
+
+class RegistroDeLotes <<Singleton>> {
+  --
+  + buscarLote(nroLote : String) : Lote
+  + agregarLote(lote : Lote) : void
+  + listarProximosAVencer(dias : int) : Lote[]
+  + listarVencidosEnVigentes() : Lote[]
+  + listarFalladosSinTrasladar() : Lote[]
+  + listarLotesEnVencidos() : Lote[]
+}
+
+class Lote {
+  - nroLote : String  <<clave>>
+  - fechaVencimiento : Date
+  - fechaIngreso : Date
+  - cantVigentesSanas : int
+  - cantVigentesFalladas : int
+  - cantVencidosPorVencimiento : int
+  - cantVencidosPorFalla : int
+  --
+  + {static} crear(nroLote : String, producto : Producto, fechaVencimiento : Date, cantidadSanas : int, cantidadFalladas : int) : Lote
+  + coincide(producto : Producto, fechaVencimiento : Date) : boolean
+  + sumarIngreso(cantidadSanas : int, cantidadFalladas : int) : void
+  + estaVencido() : boolean
+  + estaProximoAVencer(dias : int) : boolean
+  + tienePendienteDeTraslado() : boolean
+  + tieneEnVencidos() : boolean
+  + getTotalFisico() : int
+  + getCantidad(tipo : TipoCantidad) : int
+  + getProducto() : Producto
+  + descontarSanas(cantidad : int) : void
+  + marcarFalladas(cantidad : int) : void
+  + trasladar(movimiento : Movimiento) : void
+  + retirar(movimiento : Movimiento) : void
+  + ajustar(tipo : TipoCantidad, cantidadNueva : int) : int
+}
+
+' ===================== Movimientos =====================
+
+class RegistroDeMovimientos <<Singleton>> {
+  --
+  + agregarMovimiento(movimiento : Movimiento) : void
+}
+
+class Movimiento {
+  - nroMovimiento : int  <<clave>>
+  - tipoMovimiento : TipoMovimiento
+  - fechaHora : DateTime
+  - observacion : String
+  --
+  + {static} crear(tipo : TipoMovimiento, responsable : Usuario, observacion : String) : Movimiento
+  + agregarDetalle(lote : Lote, tipo : TipoCantidad, cantidad : int, motivo : String) : void
+  + agregarDetalleAjuste(lote : Lote, tipo : TipoCantidad, cantidadAnterior : int, cantidadNueva : int, motivo : String) : void
+  + tieneDetalles() : boolean
+}
+
+class DetalleMovimiento {
+  - tipoCantidad : TipoCantidad  <<clave en el movimiento>>
+  - cantidad : int
+  - motivo : String
+  - cantidadAnterior : int
+  - cantidadNueva : int
+  --
+  + {static} crear(lote : Lote, tipo : TipoCantidad, cantidad : int, motivo : String) : DetalleMovimiento
+}
+
+' ===================== Controladores (uno por caso de uso) =====================
+package "Controladores (uno por caso de uso)" {
+
+class ControladorIniciarSesion {
+  + iniciarSesion(nombreUsuario : String, contraseña : String) : String
+}
+class ControladorGestionarUsuario {
+  + altaUsuario(nombreUsuario : String, contraseña : String, nombreCompleto : String, nombreRol : TipoRol) : String
+  + modificarUsuario(nombreUsuario : String, nombreCompleto : String, contraseña : String, nombreRol : TipoRol) : String
+  + darBajaUsuario(nombreUsuario : String) : String
+}
+class ControladorGestionarCategoria {
+  + altaCategoria(nombreCategoria : String, descripcionCategoria : String) : String
+  + modificarCategoria(nombreCategoria : String, descripcionCategoria : String) : String
+}
+class ControladorGestionarProducto {
+  + altaProducto(codigoBarras : String, nombreProducto : String, presentacion : String, descripcionProducto : String, nombreCategoria : String, stockMinimo : int) : String
+  + modificarProducto(codigoBarras : String, nombreProducto : String, presentacion : String, descripcionProducto : String, nombreCategoria : String, stockMinimo : int) : String
+  + darBajaProducto(codigoBarras : String) : String
+}
+class ControladorRegistrarIngreso {
+  + registrarIngreso(codigoBarras : String, nroLote : String, fechaVencimiento : Date, cantidadSanas : int, cantidadFalladas : int, motivo : String) : String
+}
+class ControladorRegistrarSalida {
+  + registrarSalida(renglones : RenglonSalida[]) : String
+}
+class ControladorRegistrarFalla {
+  + registrarFalla(nroLote : String, cantidad : int, motivo : String) : String
+}
+class ControladorRegistrarTraslado {
+  + registrarTraslado(nrosLote : String[]) : String
+}
+class ControladorRegistrarRetiroFabrica {
+  + registrarRetiroFabrica(observacion : String) : String
+}
+class ControladorAjustarStock {
+  + ajustarStock(nroLote : String, tipo : TipoCantidad, cantidadNueva : int, motivo : String) : String
+}
+class ControladorConsultarAlertas {
+  + consultarAlertas() : PanelAlertas
+}
+class ControladorConsultarStock {
+  + consultarStock(codigoBarras : String) : ConsultaStock
+}
+}
+ControladorIniciarSesion -[hidden]down- ControladorRegistrarIngreso
+ControladorGestionarUsuario -[hidden]down- ControladorRegistrarSalida
+ControladorGestionarCategoria -[hidden]down- ControladorRegistrarFalla
+ControladorGestionarProducto -[hidden]down- ControladorRegistrarTraslado
+ControladorRegistrarIngreso -[hidden]down- ControladorRegistrarRetiroFabrica
+ControladorRegistrarSalida -[hidden]down- ControladorAjustarStock
+ControladorRegistrarFalla -[hidden]down- ControladorConsultarAlertas
+ControladorRegistrarTraslado -[hidden]down- ControladorConsultarStock
+
+' ===================== Relaciones =====================
+
+RegistroDeUsuarios "1" o-- "0..*" Usuario
+RegistroDeUsuarios "1" o-- "2" Rol
+Usuario "0..*" --> "1" Rol : tiene >
+
+RegistroDeCategorias "1" o-- "0..*" Categoria
+RegistroDeProductos "1" o-- "0..*" Producto
+Producto "0..*" --> "1" Categoria : pertenece a >
+
+RegistroDeLotes "1" o-- "0..*" Lote
+Producto "1" -- "0..*" Lote : agrupa >
+
+RegistroDeMovimientos "1" o-- "0..*" Movimiento
+Movimiento "0..*" --> "1" Usuario : registrado por >
+Movimiento "1" *-- "1..*" DetalleMovimiento : contiene >
+DetalleMovimiento "0..*" --> "1" Lote : afecta >
+
+Rol ..> TipoRol
+Movimiento ..> TipoMovimiento
+DetalleMovimiento ..> TipoCantidad
+ControladorRegistrarSalida ..> RenglonSalida
+ControladorConsultarAlertas ..> PanelAlertas
+ControladorConsultarStock ..> ConsultaStock
+@enduml

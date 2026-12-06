@@ -1,0 +1,53 @@
+@startuml DSD_CU-09_registrarRetiroFabrica
+' Diagrama de Secuencia de Diseño (DSD) - CU-09 Registrar retiro de fábrica - registrarRetiroFabrica
+' Control de stock por lote. Basado en Modificaciones/05-Caso De Uso y Modificaciones/07-Diagrama De Clases.
+hide footbox
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam sequenceMessageAlign center
+skinparam ArrowColor black
+skinparam ParticipantBackgroundColor white
+skinparam ParticipantBorderColor black
+skinparam CollectionsBackgroundColor white
+skinparam CollectionsBorderColor black
+skinparam ActorBackgroundColor white
+skinparam ActorBorderColor black
+skinparam LifeLineBorderColor black
+skinparam LifeLineBackgroundColor white
+skinparam SequenceGroupBackgroundColor white
+skinparam SequenceGroupBorderColor black
+skinparam SequenceGroupHeaderFontColor black
+skinparam NoteBackgroundColor white
+skinparam NoteBorderColor black
+
+actor "<u>adm:Usuario</u>" as u
+participant "<u>cr:ControladorRegistrarRetiroFabrica</u>" as cr
+participant "<u>rl:«Singleton»RegistroDeLotes</u>" as rl
+participant "<u>lotes[i]:Lote</u>" as lo
+participant "<u>:Movimiento</u>" as MovClase
+participant "<u>rm:«Singleton»RegistroDeMovimientos</u>" as rm
+
+u -> cr ++ : registrarRetiroFabrica(observacion : String)
+cr -> rl ++ : listarLotesEnVencidos()
+rl --> cr -- : «lotes : Lote[]»
+alt lotes vacío
+  cr --> u : «"No hay mercadería para retirar" : String»
+else hay mercadería en la habitación de vencidos
+  cr -> MovClase ++ : crear(RETIRO_FABRICA, adm, observacion)
+  create participant "<u>mov:Movimiento</u>" as mov
+  MovClase -> mov : <<create>>
+  MovClase --> cr -- : «mov : Movimiento»
+  group bucle [para cada lote de lotes]
+    cr -> lo ++ : retirar(mov : Movimiento)
+    note right of lo : vencidos por vencimiento = 0\nvencidos por falla = 0 (RN-26)
+    lo -> mov ++ : agregarDetalle(lotes[i], VENCIDOS_POR_VENCIMIENTO / VENCIDOS_POR_FALLA, cantidad, "")
+    mov --> lo --
+    lo --> cr --
+  end
+  cr -> rm ++ : agregarMovimiento(mov : Movimiento)
+  rm --> cr --
+  cr --> u : «"retiro de fábrica registrado" : String»
+end
+deactivate cr
+@enduml

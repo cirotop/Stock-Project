@@ -1,0 +1,42 @@
+@startuml DSD_CU-02_modificarUsuario
+' Diagrama de Secuencia de Diseño (DSD) - CU-02 Gestionar usuario - modificarUsuario
+' Control de stock por lote. Basado en Modificaciones/05-Caso De Uso y Modificaciones/07-Diagrama De Clases.
+hide footbox
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam sequenceMessageAlign center
+skinparam ArrowColor black
+skinparam ParticipantBackgroundColor white
+skinparam ParticipantBorderColor black
+skinparam CollectionsBackgroundColor white
+skinparam CollectionsBorderColor black
+skinparam ActorBackgroundColor white
+skinparam ActorBorderColor black
+skinparam LifeLineBorderColor black
+skinparam LifeLineBackgroundColor white
+skinparam SequenceGroupBackgroundColor white
+skinparam SequenceGroupBorderColor black
+skinparam SequenceGroupHeaderFontColor black
+skinparam NoteBackgroundColor white
+skinparam NoteBorderColor black
+
+actor "<u>adm:Usuario</u>" as u
+participant "<u>cu:ControladorGestionarUsuario</u>" as cu
+participant "<u>reg:«Singleton»RegistroDeUsuarios</u>" as reg
+participant "<u>us:Usuario</u>" as us
+
+u -> cu ++ : modificarUsuario(nombreUsuario : String, nombreCompleto : String, contraseña : String, nombreRol : TipoRol)
+cu -> reg ++ : buscarUsuario(nombreUsuario : String)
+reg --> cu -- : «us : Usuario»
+alt us existe
+  cu -> reg ++ : buscarRol(nombreRol : TipoRol)
+  reg --> cu -- : «rol : Rol»
+  cu -> us ++ : modificar(nombreCompleto : String, contraseña : String, rol : Rol)
+  us --> cu --
+  cu --> u : «"usuario modificado" : String»
+else el usuario no existe
+  cu --> u : «"El usuario no existe" : String»
+end
+deactivate cu
+@enduml

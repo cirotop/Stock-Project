@@ -1,0 +1,63 @@
+@startuml DSD_CU-07_registrarFalla
+' Diagrama de Secuencia de Diseño (DSD) - CU-07 Registrar falla - registrarFalla
+' Control de stock por lote. Basado en Modificaciones/05-Caso De Uso y Modificaciones/07-Diagrama De Clases.
+hide footbox
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam sequenceMessageAlign center
+skinparam ArrowColor black
+skinparam ParticipantBackgroundColor white
+skinparam ParticipantBorderColor black
+skinparam CollectionsBackgroundColor white
+skinparam CollectionsBorderColor black
+skinparam ActorBackgroundColor white
+skinparam ActorBorderColor black
+skinparam LifeLineBorderColor black
+skinparam LifeLineBackgroundColor white
+skinparam SequenceGroupBackgroundColor white
+skinparam SequenceGroupBorderColor black
+skinparam SequenceGroupHeaderFontColor black
+skinparam NoteBackgroundColor white
+skinparam NoteBorderColor black
+
+actor "<u>u:Usuario</u>" as u
+participant "<u>cf:ControladorRegistrarFalla</u>" as cf
+participant "<u>rl:«Singleton»RegistroDeLotes</u>" as rl
+participant "<u>lo:Lote</u>" as lo
+participant "<u>:Movimiento</u>" as MovClase
+participant "<u>rm:«Singleton»RegistroDeMovimientos</u>" as rm
+
+u -> cf ++ : registrarFalla(nroLote : String, cantidad : int, motivo : String)
+alt motivo vacío (RN-16)
+  cf --> u : «"Debe indicar el motivo" : String»
+else hay motivo
+  cf -> rl ++ : buscarLote(nroLote : String)
+  rl --> cf -- : «lo : Lote»
+  opt lo existe
+    cf -> lo ++ : getCantidad(VIGENTES_SANAS)
+    lo --> cf -- : «sanas : int»
+  end
+  alt lo = null
+    cf --> u : «"El lote no existe" : String»
+  else cantidad <= 0
+    cf --> u : «"La cantidad debe ser mayor a cero" : String»
+  else cantidad > sanas (RN-17)
+    cf --> u : «"La cantidad supera las unidades sanas del lote" : String»
+  else cantidad válida
+    cf -> lo ++ : marcarFalladas(cantidad : int)
+    note right of lo : vigentes sanas -= cantidad\nvigentes falladas += cantidad
+    lo --> cf --
+    cf -> MovClase ++ : crear(FALLA, u, "")
+    create participant "<u>mov:Movimiento</u>" as mov
+    MovClase -> mov : <<create>>
+    MovClase --> cf -- : «mov : Movimiento»
+    cf -> mov ++ : agregarDetalle(lo, VIGENTES_FALLADAS, cantidad, motivo)
+    mov --> cf --
+    cf -> rm ++ : agregarMovimiento(mov : Movimiento)
+    rm --> cf --
+    cf --> u : «"falla registrada" : String»
+  end
+end
+deactivate cf
+@enduml

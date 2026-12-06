@@ -1,0 +1,62 @@
+@startuml DSD_CU-10_ajustarStock
+' Diagrama de Secuencia de Diseño (DSD) - CU-10 Ajustar stock - ajustarStock
+' Control de stock por lote. Basado en Modificaciones/05-Caso De Uso y Modificaciones/07-Diagrama De Clases.
+hide footbox
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam sequenceMessageAlign center
+skinparam ArrowColor black
+skinparam ParticipantBackgroundColor white
+skinparam ParticipantBorderColor black
+skinparam CollectionsBackgroundColor white
+skinparam CollectionsBorderColor black
+skinparam ActorBackgroundColor white
+skinparam ActorBorderColor black
+skinparam LifeLineBorderColor black
+skinparam LifeLineBackgroundColor white
+skinparam SequenceGroupBackgroundColor white
+skinparam SequenceGroupBorderColor black
+skinparam SequenceGroupHeaderFontColor black
+skinparam NoteBackgroundColor white
+skinparam NoteBorderColor black
+
+actor "<u>adm:Usuario</u>" as u
+participant "<u>ca:ControladorAjustarStock</u>" as ca
+participant "<u>rl:«Singleton»RegistroDeLotes</u>" as rl
+participant "<u>lo:Lote</u>" as lo
+participant "<u>:Movimiento</u>" as MovClase
+participant "<u>rm:«Singleton»RegistroDeMovimientos</u>" as rm
+
+u -> ca ++ : ajustarStock(nroLote : String, tipo : TipoCantidad, cantidadNueva : int, motivo : String)
+alt motivo vacío (RN-16)
+  ca --> u : «"Debe indicar el motivo" : String»
+else cantidadNueva < 0 (RN-17)
+  ca --> u : «"La cantidad no puede ser negativa" : String»
+else datos válidos
+  ca -> rl ++ : buscarLote(nroLote : String)
+  rl --> ca -- : «lo : Lote»
+  opt lo existe
+    ca -> lo ++ : getCantidad(tipo : TipoCantidad)
+    lo --> ca -- : «cantidadAnterior : int»
+  end
+  alt lo = null
+    ca --> u : «"El lote no existe" : String»
+  else cantidadNueva = cantidadAnterior
+    ca --> u : «"No hay diferencia para ajustar" : String»
+  else hay diferencia
+    ca -> lo ++ : ajustar(tipo : TipoCantidad, cantidadNueva : int)
+    lo --> ca -- : «cantidadAnterior : int»
+    ca -> MovClase ++ : crear(AJUSTE, adm, "")
+    create participant "<u>mov:Movimiento</u>" as mov
+    MovClase -> mov : <<create>>
+    MovClase --> ca -- : «mov : Movimiento»
+    ca -> mov ++ : agregarDetalleAjuste(lo, tipo, cantidadAnterior, cantidadNueva, motivo)
+    mov --> ca --
+    ca -> rm ++ : agregarMovimiento(mov : Movimiento)
+    rm --> ca --
+    ca --> u : «"ajuste registrado" : String»
+  end
+end
+deactivate ca
+@enduml

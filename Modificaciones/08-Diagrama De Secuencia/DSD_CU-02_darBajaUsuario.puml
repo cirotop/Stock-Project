@@ -1,0 +1,41 @@
+@startuml DSD_CU-02_darBajaUsuario
+' Diagrama de Secuencia de Diseño (DSD) - CU-02 Gestionar usuario - darBajaUsuario
+' Control de stock por lote. Basado en Modificaciones/05-Caso De Uso y Modificaciones/07-Diagrama De Clases.
+hide footbox
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam sequenceMessageAlign center
+skinparam ArrowColor black
+skinparam ParticipantBackgroundColor white
+skinparam ParticipantBorderColor black
+skinparam CollectionsBackgroundColor white
+skinparam CollectionsBorderColor black
+skinparam ActorBackgroundColor white
+skinparam ActorBorderColor black
+skinparam LifeLineBorderColor black
+skinparam LifeLineBackgroundColor white
+skinparam SequenceGroupBackgroundColor white
+skinparam SequenceGroupBorderColor black
+skinparam SequenceGroupHeaderFontColor black
+skinparam NoteBackgroundColor white
+skinparam NoteBorderColor black
+
+actor "<u>adm:Usuario</u>" as u
+participant "<u>cu:ControladorGestionarUsuario</u>" as cu
+participant "<u>reg:«Singleton»RegistroDeUsuarios</u>" as reg
+participant "<u>us:Usuario</u>" as us
+
+u -> cu ++ : darBajaUsuario(nombreUsuario : String)
+cu -> reg ++ : buscarUsuario(nombreUsuario : String)
+reg --> cu -- : «us : Usuario»
+alt us existe
+  cu -> us ++ : darBaja()
+  note right of us : baja lógica: queda inactivo (RN-11)
+  us --> cu --
+  cu --> u : «"usuario dado de baja" : String»
+else el usuario no existe
+  cu --> u : «"El usuario no existe" : String»
+end
+deactivate cu
+@enduml

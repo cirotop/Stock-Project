@@ -1,0 +1,52 @@
+@startuml DSD_CU-12_consultarStock
+' Diagrama de Secuencia de Diseño (DSD) - CU-12 Consultar stock - consultarStock
+' Control de stock por lote. Basado en Modificaciones/05-Caso De Uso y Modificaciones/07-Diagrama De Clases.
+hide footbox
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam sequenceMessageAlign center
+skinparam ArrowColor black
+skinparam ParticipantBackgroundColor white
+skinparam ParticipantBorderColor black
+skinparam CollectionsBackgroundColor white
+skinparam CollectionsBorderColor black
+skinparam ActorBackgroundColor white
+skinparam ActorBorderColor black
+skinparam LifeLineBorderColor black
+skinparam LifeLineBackgroundColor white
+skinparam SequenceGroupBackgroundColor white
+skinparam SequenceGroupBorderColor black
+skinparam SequenceGroupHeaderFontColor black
+skinparam NoteBackgroundColor white
+skinparam NoteBorderColor black
+
+actor "<u>u:Usuario</u>" as u
+participant "<u>cst:ControladorConsultarStock</u>" as cst
+participant "<u>rp:«Singleton»RegistroDeProductos</u>" as rp
+participant "<u>pr:Producto</u>" as pr
+participant "<u>lotes[i]:Lote</u>" as lo
+
+u -> cst ++ : consultarStock(codigoBarras : String)
+cst -> rp ++ : buscarProducto(codigoBarras : String)
+rp --> cst -- : «pr : Producto»
+alt pr existe
+  cst -> pr ++ : getStockDisponible()
+  pr --> cst -- : «disponible : int»
+  cst -> pr ++ : getStockMinimo()
+  pr --> cst -- : «minimo : int»
+  cst -> pr ++ : getLotes()
+  pr --> cst -- : «lotes : Lote[]»
+  group bucle [para cada lote de lotes]
+    cst -> lo ++ : estaVencido()
+    lo --> cst -- : «vencido : boolean»
+    cst -> lo ++ : getTotalFisico()
+    lo --> cst -- : «total : int»
+  end
+  cst --> u : «resultado : ConsultaStock»
+  note right of u : muestra el producto, su stock disponible y mínimo, y cada lote\ncon su vencimiento, sus cuatro cantidades y su total físico
+else el producto no existe
+  cst --> u : «"El producto no existe" : String»
+end
+deactivate cst
+@enduml

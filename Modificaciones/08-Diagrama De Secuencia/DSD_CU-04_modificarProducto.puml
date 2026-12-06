@@ -1,0 +1,47 @@
+@startuml DSD_CU-04_modificarProducto
+' Diagrama de Secuencia de Diseño (DSD) - CU-04 Gestionar producto - modificarProducto
+' Control de stock por lote. Basado en Modificaciones/05-Caso De Uso y Modificaciones/07-Diagrama De Clases.
+hide footbox
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam sequenceMessageAlign center
+skinparam ArrowColor black
+skinparam ParticipantBackgroundColor white
+skinparam ParticipantBorderColor black
+skinparam CollectionsBackgroundColor white
+skinparam CollectionsBorderColor black
+skinparam ActorBackgroundColor white
+skinparam ActorBorderColor black
+skinparam LifeLineBorderColor black
+skinparam LifeLineBackgroundColor white
+skinparam SequenceGroupBackgroundColor white
+skinparam SequenceGroupBorderColor black
+skinparam SequenceGroupHeaderFontColor black
+skinparam NoteBackgroundColor white
+skinparam NoteBorderColor black
+
+actor "<u>adm:Usuario</u>" as u
+participant "<u>cp:ControladorGestionarProducto</u>" as cp
+participant "<u>rp:«Singleton»RegistroDeProductos</u>" as rp
+participant "<u>rc:«Singleton»RegistroDeCategorias</u>" as rc
+participant "<u>pr:Producto</u>" as pr
+
+u -> cp ++ : modificarProducto(codigoBarras : String, nombreProducto : String, presentacion : String, descripcionProducto : String, nombreCategoria : String, stockMinimo : int)
+cp -> rp ++ : buscarProducto(codigoBarras : String)
+rp --> cp -- : «pr : Producto»
+alt pr existe
+  cp -> rc ++ : buscarCategoria(nombreCategoria : String)
+  rc --> cp -- : «cat : Categoria»
+  alt cat existe
+    cp -> pr ++ : modificar(nombreProducto, presentacion, descripcionProducto, cat, stockMinimo)
+    pr --> cp --
+    cp --> u : «"producto modificado" : String»
+  else la categoría no existe
+    cp --> u : «"La categoría no existe" : String»
+  end
+else el producto no existe
+  cp --> u : «"El producto no existe" : String»
+end
+deactivate cp
+@enduml
