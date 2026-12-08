@@ -1,6 +1,6 @@
 @startuml DSD_CU-01_iniciarSesion
 ' Diagrama de Secuencia de Diseño (DSD) - CU-01 Iniciar sesión - iniciarSesion
-' Estilo de los ejemplos de la teoría (introducirArticulo / crearNuevaVenta).
+' Control de stock por lote. Basado en Modificaciones/05-Caso De Uso y Modificaciones/07-Diagrama De Clases.
 hide footbox
 skinparam shadowing false
 skinparam defaultFontName Arial
@@ -24,32 +24,23 @@ skinparam NoteBorderColor black
 actor "<u>u:Usuario</u>" as u
 participant "<u>ci:ControladorIniciarSesion</u>" as ci
 participant "<u>reg:«Singleton»RegistroDeUsuarios</u>" as reg
-participant "<u>usuarios[i]:Usuario</u>" as ui
 participant "<u>us:Usuario</u>" as us
 
 u -> ci ++ : iniciarSesion(nombreUsuario : String, contraseña : String)
 ci -> reg ++ : buscarUsuario(nombreUsuario : String)
-group bucle [para cada usuario en usuarios]
-  reg -> ui ++ : getNombreUsuario()
-  ui --> reg -- : «nombre : String»
-  reg -> ui ++ : estaActivo()
-  ui --> reg -- : «activo : boolean»
-end
-note right of reg
-  si nombre = nombreUsuario y el usuario está activo
-  us = usuarios[i]
-  cortar iteración
-end note
 reg --> ci -- : «us : Usuario»
-note right of ci : el control de acceso compara la contraseña\ningresada con la almacenada (hash)
+alt us existe
+  ci -> us ++ : estaActivo()
+  us --> ci -- : «activo : boolean»
+end
+note right of ci : el control de acceso compara la contraseña\ningresada con la almacenada (hash) (RN-10)
 alt el usuario existe, está activo y la contraseña es correcta
   ci -> us ++ : esAdministrador()
   us --> ci -- : «esAdmin : boolean»
-  note right of ci : habilita las funciones del rol según esAdmin
+  note right of ci : habilita las funciones del rol (RN-12)\ny muestra el panel de alertas (CU-11)
   ci --> u : «"sesión iniciada" : String»
-else el usuario no existe, está inactivo o la contraseña es incorrecta
-  ci --> u : «"usuario o contraseña incorrectos" : String»
+else credenciales inválidas o usuario inactivo
+  ci --> u : «"Usuario o contraseña incorrectos" : String»
 end
 deactivate ci
-
 @enduml

@@ -1,6 +1,6 @@
 @startuml DSD_CU-02_altaUsuario
 ' Diagrama de Secuencia de Diseño (DSD) - CU-02 Gestionar usuario - altaUsuario
-' Estilo de los ejemplos de la teoría (introducirArticulo / crearNuevaVenta).
+' Control de stock por lote. Basado en Modificaciones/05-Caso De Uso y Modificaciones/07-Diagrama De Clases.
 hide footbox
 skinparam shadowing false
 skinparam defaultFontName Arial
@@ -21,55 +21,27 @@ skinparam SequenceGroupHeaderFontColor black
 skinparam NoteBackgroundColor white
 skinparam NoteBorderColor black
 
-actor "<u>u:Usuario</u>" as u
-participant "<u>cgu:ControladorGestionarUsuario</u>" as cgu
-participant "<u>responsable:Usuario</u>" as resp
+actor "<u>adm:Usuario</u>" as u
+participant "<u>cu:ControladorGestionarUsuario</u>" as cu
 participant "<u>reg:«Singleton»RegistroDeUsuarios</u>" as reg
-participant "<u>usuarios[i]:Usuario</u>" as ui
-participant "<u>roles[i]:Rol</u>" as ri
-collections "<u>usuarios:Usuario</u>" as mu <<multiobjeto>>
-
-u -> cgu ++ : altaUsuario(nombreUsuario : String, contraseña : String, nombreCompleto : String, nombreRol : TipoRol)
-cgu -> resp ++ : esAdministrador()
-resp --> cgu -- : «esAdmin : boolean»
-alt el usuario es administrador (RN-11)
-  cgu -> reg ++ : buscarUsuario(nombreUsuario : String)
-  group bucle [para cada usuario en usuarios]
-    reg -> ui ++ : getNombreUsuario()
-    ui --> reg -- : «nombre : String»
-  end
-  note right of reg
-    si nombre = nombreUsuario
-    existente = usuarios[i]
-    cortar iteración
-  end note
-  reg --> cgu -- : «existente : Usuario»
-  alt el nombre de usuario no existe
-    cgu -> reg ++ : buscarRol(nombreRol : TipoRol)
-    group bucle [para cada rol en roles]
-      reg -> ri ++ : getNombreRol()
-      ri --> reg -- : «nombre : TipoRol»
-    end
-    note right of reg
-      si nombre = nombreRol
-      rol = roles[i]
-      cortar iteración
-    end note
-    reg --> cgu -- : «rol : Rol»
-    create participant "<u>nu:Usuario</u>" as nu
-    cgu -->> nu : crear(nombreUsuario : String, contraseña : String, nombreCompleto : String, rol : Rol, responsable : Usuario)
-    note right of nu : guarda la contraseña cifrada (hash)
-    cgu -> reg ++ : agregarUsuario(nu : Usuario)
-    reg -> mu ++ : add(nu : Usuario)
-    mu --> reg --
-    reg --> cgu --
-    cgu --> u : «"usuario creado" : String»
-  else el nombre de usuario ya existe
-    cgu --> u : «"nombre de usuario no disponible" : String»
-  end
-else el usuario no es administrador
-  cgu --> u : «"no tiene permiso para esta operación" : String»
+participant "<u>rol:Rol</u>" as rol
+participant "<u>:Usuario</u>" as UsuarioClase
+u -> cu ++ : altaUsuario(nombreUsuario : String, contraseña : String, nombreCompleto : String, nombreRol : TipoRol)
+cu -> reg ++ : buscarUsuario(nombreUsuario : String)
+reg --> cu -- : «existente : Usuario»
+alt existente = null
+  cu -> reg ++ : buscarRol(nombreRol : TipoRol)
+  reg --> cu -- : «rol : Rol»
+  cu -> UsuarioClase ++ : crear(nombreUsuario, contraseña, nombreCompleto, rol, adm)
+  create participant "<u>nu:Usuario</u>" as nu
+  UsuarioClase -> nu : <<create>>
+  note right of nu : guarda la contraseña cifrada (RN-10)\ny el usuario activo
+  UsuarioClase --> cu -- : «nu : Usuario»
+  cu -> reg ++ : agregarUsuario(nu : Usuario)
+  reg --> cu --
+  cu --> u : «"usuario registrado" : String»
+else el nombre de usuario ya existe
+  cu --> u : «"El nombre de usuario ya existe" : String»
 end
-deactivate cgu
-
+deactivate cu
 @enduml

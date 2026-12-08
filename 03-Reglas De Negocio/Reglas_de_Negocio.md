@@ -1,57 +1,46 @@
-# Reglas de Negocio
+# Reglas de Negocio - Stock Proyect
 
-> **Versión anterior a la 6ta entrevista.** La versión vigente es [Reglas de Negocio 6ta entrevista](Reglas_de_Negocio_6ta_entrevista.md).
-
-> Versión alineada a las 5 entrevistas. Se corrigieron las reglas basadas en supuestos de lotes/FEFO y se agregaron las reglas de cuenta corriente, caja y vencimientos. Se eliminaron RN-12 (FEFO) y RN-27 (baja rotación) por no tener respaldo en ninguna entrevista; los números se conservan para no romper referencias previas.
+Reglas del sistema de control de stock por lote, alineadas a las entrevistas 1 a 7 con Darío Fabián Conti y a la normativa de ANMAT para productos capilares (cosméticos). El stock se controla **por lote** dentro de cada producto y cada lote se reparte entre la **habitación de vigentes** y la **habitación de vencidos** del mismo edificio.
 
 ---
 
 ## Hechos — condiciones que deben ser verdaderas
 
-- **RN-01** Cada producto tiene definido un stock mínimo de seguridad.
-- **RN-02** Cada producto tiene una única fecha de vencimiento vigente, que se actualiza en cada ingreso de mercadería (cada compra llega en una sola tanda con la misma fecha).
-- **RN-03** Cada producto está asociado al menos a un proveedor.
-- **RN-04** El comprobante de venta no es obligatorio: se genera un PDF únicamente cuando el cliente lo solicita.
-- **RN-05** El sistema maneja dos roles de usuario: Administrador (acceso total) y Empleado (acceso restringido).
-- **RN-06** Toda operación que modifica datos queda registrada con el usuario que la realizó y la fecha/hora.
-- **RN-07** Una venta puede pagarse combinando más de un medio de pago (cada uno con su monto).
-- **RN-08** El gasto de mercadería se carga como un monto total de la compra (no por unidad), en el mismo momento del ingreso de mercadería.
-- **RN-09** Se registra si un cliente es responsable inscripto, como dato de referencia para la facturación en ARCA, que se gestiona fuera del sistema.
-- **RN-10** El local tiene una única caja y se realiza un solo cierre de caja por día.
-- **RN-11** Solo los clientes registrados (ventas a plazo o revendedores) tienen cuenta corriente.
+- **RN-01** El sistema maneja dos roles de usuario: Administrador (acceso total) y Empleado (acceso restringido).
+- **RN-02** Cada producto se identifica por su código de barras de fábrica, que es único y no se repite entre productos.
+- **RN-03** El número de lote es único en todo el sistema: lo asigna la fábrica, está controlado por ANMAT y nunca se repite (la distribuidora maneja una sola marca).
+- **RN-04** Cada lote pertenece a un único producto y tiene una única fecha de vencimiento, impresa de fábrica en la caja junto con el número de lote (Disp. ANMAT 7809/2022). La distribuidora no define ni modifica esos datos.
+- **RN-05** El stock de un lote se registra en tres cantidades: vigentes (en la habitación de vigentes), vencidos y fallados (ambas separadas en la habitación de vencidos).
+- **RN-06** Cada producto tiene definido un stock mínimo.
+- **RN-07** Toda operación de stock (ingreso, salida, falla, traslado, retiro de fábrica y ajuste) se registra como un movimiento con su tipo, el usuario que la realizó, la fecha y hora y un detalle por lote.
+- **RN-08** La mercadería vencida y la fallada se guardan segregadas en la habitación de vencidos hasta que la fábrica las retira (Disp. ANMAT 2069/18, Buenas Prácticas de Distribución).
 
 ## Restricciones — acciones prohibidas según una condición
 
-- **RN-12** No se puede confirmar una venta si la cantidad solicitada supera el stock disponible del producto.
-- **RN-13** El sistema no bloquea la venta de un producto vencido: solo avisa que está vencido y el usuario decide si lo vende.
-- **RN-14** No se puede modificar la cantidad de stock a mano: todo cambio se realiza mediante una operación registrada (venta, ingreso de mercadería o ajuste de stock).
-- **RN-15** No se puede confirmar una venta sin al menos un producto cargado.
-- **RN-16** Una venta confirmada no se puede editar; únicamente puede anularse.
-- **RN-17** Solo el Administrador puede modificar precios, listas de precios y saldos.
-- **RN-18** Ningún registro se elimina: los productos y los clientes se dan de baja de forma lógica (quedan inactivos). Solo el Administrador puede inactivar registros y anular ventas.
-- **RN-19** Ningún usuario puede operar el sistema sin autenticarse con usuario y contraseña.
-- **RN-20** Las contraseñas no se pueden almacenar en texto plano: se guardan cifradas (hash).
-- **RN-21** No se puede repetir el código de un producto ni el CUIT de un proveedor (deben ser únicos).
-- **RN-22** La condición de moroso de un cliente no es automática: la coloca el Administrador manualmente, según su criterio, ya que el margen de tolerancia varía con cada cliente.
-- **RN-23** Al vender a un cliente marcado como moroso, el sistema muestra una alerta pero no bloquea la venta.
+- **RN-09** Ningún usuario puede operar el sistema sin autenticarse con usuario y contraseña.
+- **RN-10** Las contraseñas no se pueden almacenar en texto plano: se guardan cifradas (hash).
+- **RN-11** Ningún registro se elimina: usuarios y productos se dan de baja de forma lógica (quedan inactivos) y los movimientos no se borran.
+- **RN-12** El Empleado puede registrar ingresos, salidas, fallas y traslados y hacer consultas. Solo el Administrador puede gestionar usuarios, categorías y productos, ajustar stock y registrar el retiro de fábrica.
+- **RN-13** En una salida no se puede sacar de un lote más unidades que sus vigentes; si el mismo lote aparece en varios renglones, se controla la suma. Si un lote no cumple, la salida completa se rechaza y no se descuenta nada.
+- **RN-14** Un lote vencido no se puede elegir en una salida. Si se lee un producto de un lote vencido (código de barras y número de lote de la caja), el sistema muestra "El producto está vencido".
+- **RN-15** Si en un ingreso se carga un número de lote que ya existe, la cantidad se suma a ese lote solo si coinciden el producto y la fecha de vencimiento; si no coinciden, el ingreso se rechaza.
+- **RN-16** Registrar una falla o un ajuste exige indicar el motivo. También se exige motivo para las unidades que ingresan falladas.
+- **RN-17** Ninguna cantidad de un lote puede quedar negativa: se rechaza toda falla, salida o ajuste que lo provoque.
+- **RN-18** Las cantidades de un lote no se modifican directamente: solo cambian mediante un movimiento registrado.
+- **RN-19** Un producto inactivo no admite ingresos nuevos, pero sus lotes existentes siguen visibles en consultas y alertas y pueden trasladarse y retirarse.
 
 ## Acciones disparadoras — disparan una acción al cumplirse una condición
 
-- **RN-24** Al confirmar una venta, se descuenta automáticamente del stock la cantidad de cada producto vendido.
-- **RN-25** Cuando el stock de un producto queda en o por debajo de su mínimo, el sistema lo marca para mostrarlo en el listado de productos con stock bajo.
-- **RN-26** Cuando un producto está a 15 días o menos de su fecha de vencimiento, el sistema emite una alerta de producto próximo a vencer.
-- **RN-27** Al registrar un ingreso de mercadería, se suma la cantidad al stock del producto y se actualiza su fecha de vencimiento.
-- **RN-28** Al anular una venta, se repone automáticamente el stock que había sido descontado.
-- **RN-29** Una venta a plazo a un cliente registrado genera una deuda por el total de la venta en su cuenta corriente.
-- **RN-30** Al registrar un pago de un cliente, el monto se descuenta de la deuda de su cuenta corriente.
+- **RN-20** Un lote pasa a estar vencido automáticamente cuando su fecha de vencimiento es igual o anterior a la fecha actual. El vencimiento alcanza al lote entero; nadie lo marca a mano.
+- **RN-21** Si un lote está vencido y todavía tiene vigentes, el sistema lo muestra en la alerta "vencidos en vigentes" hasta que se registra su traslado.
+- **RN-22** Al registrar una falla, las unidades pasan de vigentes a fallados y se separan junto con los vencidos hasta el retiro de fábrica.
+- **RN-23** Cuando faltan 15 días o menos para la fecha de vencimiento de un lote no vencido que tiene vigentes, el sistema lo muestra en la alerta "próximos a vencer".
+- **RN-24** Cuando el stock disponible de un producto activo queda por debajo de su stock mínimo, el sistema lo muestra en la alerta "stock bajo".
+- **RN-25** Al registrar el traslado de un lote vencido, el sistema pasa todas sus vigentes a vencidos.
+- **RN-26** Al registrar el retiro de fábrica, el sistema pone en cero las cantidades de vencidos y de fallados de todos los lotes, en un solo movimiento con un detalle por cada lote y cantidad afectada.
 
-## Cálculos — calculan un valor a partir de otros
+## Cálculos
 
-- **RN-31** El subtotal de cada línea de venta se calcula como cantidad × precio unitario.
-- **RN-32** El total de una venta se calcula como la suma de los subtotales de todos sus detalles.
-- **RN-33** El precio unitario de cada producto se toma del precio vigente del producto al momento de la venta.
-- **RN-34** El total de caja del día se calcula a partir de las ventas registradas en ese día.
-- **RN-35** La diferencia de caja (faltante o sobrante) se calcula como el total físico verificado por el Empleado menos el total calculado por el sistema.
-- **RN-36** El resumen mensual (exclusivo del Administrador) incluye total vendido, total de caja acumulado, cantidad de ventas y gasto del mes en compra de mercaderías.
-
-
+- **Total físico del lote** = vigentes + vencidos + fallados. Coincide con lo que hay de ese lote en el edificio.
+- **Lote vencido** = fecha de vencimiento ≤ fecha actual (RN-20).
+- **Stock disponible del producto** = suma de las vigentes de sus lotes no vencidos. Es el que se compara con el stock mínimo (RN-24).

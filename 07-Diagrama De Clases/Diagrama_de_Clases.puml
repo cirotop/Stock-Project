@@ -1,27 +1,21 @@
 @startuml Diagrama_de_Clases
-' Diagrama de Clases - Stock Project
-' Basado en 04-Diccionario De Datos/Diccionario_de_Datos.md (version de claves naturales),
-' 02-Requerimientos/Requerimientos_post 6ta entrevista.md,
-' 03-Reglas De Negocio/Reglas_de_Negocio_6ta_entrevista.md,
-' 01-Entrevistas/Entrevista_#6 y 05-Caso De Uso/Casos_de_Uso.md.
-' Alcance: solo control de stock. Fuera de alcance: ventas, facturacion, clientes,
-' cuenta corriente, medios de pago, proveedores, caja y listas de precios.
-' Las entidades se identifican por su clave natural; los movimientos, por su numero
-' (nroIngreso, nroEgreso, nroAjuste, nroTraslado, nroRetiro), como en el diccionario. El Lote se identifica
-' por su numero dentro del producto.
-' Cada operacion declara sus datos de entrada (parametros) y de salida (tipo de retorno).
+' Diagrama de Clases - Stock Project (control de stock por lote)
+' Basado en Modificaciones/04-Diccionario De Datos/Diccionario_de_Datos.md,
+' Modificaciones/02-Requerimientos, Modificaciones/03-Reglas De Negocio/Reglas_de_Negocio.md,
+' Modificaciones/01-Entrevistas/Entrevista_#7 y Modificaciones/05-Caso De Uso/Casos_de_Uso.md.
+' Alcance: solo control de stock. Fuera de alcance: ventas, precios, clientes,
+' cuenta corriente, medios de pago, caja, facturacion y proveedores.
+' Las entidades se identifican por su clave natural. El Lote se identifica solo por su
+' numero, unico en todo el sistema (RN-03).
+' Cada lote reparte sus unidades en tres cantidades (RN-05): vigentes, vencidos y fallados. "Vencido" no se guarda:
+' se calcula con la fecha de vencimiento (RN-20).
+' Toda operacion de stock es un Movimiento con un DetalleMovimiento por lote y tipo de
+' cantidad afectada (RN-07).
 ' Cada clase es responsable de sus propios datos: el alta es una operacion de clase
-' (subrayada, {static}) de la clase que se crea, y recibe el usuario que la ejecuta.
-' Usuario solo conserva lo suyo: sus datos, permisos y estado. La autenticacion y el
-' manejo de sesion NO son datos ni responsabilidad de la entidad Usuario: los realiza
-' el sistema (control de acceso), por eso no figuran como operaciones de la clase.
-' El lote se identifica por producto + nroLote + fechaVencimiento, que el fabricante
-' imprime en la caja (RN-27).
-' El vencimiento se maneja por LOTE: cada caja ingresa con su numero de lote y a ese
-' lote se le asigna la fecha de vencimiento impresa (RN-03, RN-04). El stock vencido
-' es responsabilidad del Lote / StockVencido, no del Producto (RD-02).
-' Un lote vencido queda pendiente de traslado hasta que el usuario lo traslada al
-' deposito de vencidos (TrasladoVencido): ningun proceso automatico mueve stock (RN-07).
+' ({static}) de la clase que se crea, y recibe el usuario que la ejecuta.
+' Los registros <<Singleton>> guardan las colecciones y resuelven busquedas y listados.
+' Hay un controlador por caso de uso; sus operaciones son las operaciones de sistema
+' de los diagramas de secuencia.
 
 skinparam shadowing false
 skinparam roundcorner 5
@@ -39,6 +33,39 @@ skinparam class {
 enum TipoRol {
   ADMINISTRADOR
   EMPLEADO
+}
+
+enum TipoMovimiento {
+  INGRESO
+  SALIDA
+  FALLA
+  TRASLADO
+  RETIRO_FABRICA
+  AJUSTE
+}
+
+enum TipoCantidad {
+  VIGENTES
+  VENCIDOS
+  FALLADOS
+}
+
+class RenglonSalida <<datatype>> {
+  + codigoBarras : String
+  + nroLote : String
+  + cantidad : int
+}
+
+class PanelAlertas <<datatype>> {
+  + stockBajo : Producto[]
+  + proximosAVencer : Lote[]
+  + vencidosEnVigentes : Lote[]
+}
+
+class ConsultaStock <<datatype>> {
+  + producto : Producto
+  + stockDisponible : int
+  + lotes : Lote[]
 }
 
 ' ===================== Seguridad =====================
@@ -65,34 +92,19 @@ class Usuario {
   - estadoUsuario : boolean
   --
   + {static} crear(nombreUsuario : String, contraseña : String, nombreCompleto : String, rol : Rol, responsable : Usuario) : Usuario
-  + modificar(nombreCompleto : String, rol : Rol) : void
+  + modificar(nombreCompleto : String, contraseña : String, rol : Rol) : void
   + darBaja() : void
-  + cambiarContraseña(contraseñaActual : String, contraseñaNueva : String) : boolean
   + esAdministrador() : boolean
   + estaActivo() : boolean
   + getNombreUsuario() : String
 }
 
-' ===================== Catálogo =====================
-' El Catalogo es la raiz que agrupa categorias y productos y resuelve las
-' consultas/listados del inventario (buscar, stock bajo, vencimientos). Asi un
-' Producto solo conserva sus propios datos y no se encarga de juntar ni contar.
+' ===================== Catalogo =====================
 
-class Catalogo <<Singleton>> {
+class RegistroDeCategorias <<Singleton>> {
   --
-  + buscarProducto(codigoProducto : String) : Producto
   + buscarCategoria(nombreCategoria : String) : Categoria
-  + agregarProducto(producto : Producto) : void
   + agregarCategoria(categoria : Categoria) : void
-  + agregarStockVencido(stockVencido : StockVencido) : void
-  + listarProductos() : Producto[]
-  + listarStockBajo() : Producto[]
-  + listarProximosAVencer(dias : int) : Lote[]
-  + listarPendientesDeTraslado() : Lote[]
-  + listarVencidos() : StockVencido[]
-  + calcularStockVigente(producto : Producto) : int
-  + calcularStockPendienteDeTraslado(producto : Producto) : int
-  + calcularStockVencido(producto : Producto) : int
 }
 
 class Categoria {
@@ -100,221 +112,178 @@ class Categoria {
   - descripcionCategoria : String
   --
   + {static} crear(nombreCategoria : String, descripcionCategoria : String, responsable : Usuario) : Categoria
-  + modificar(nombreCategoria : String, descripcionCategoria : String) : void
+  + modificar(descripcionCategoria : String) : void
   + getNombreCategoria() : String
-  + listarProductos() : Producto[]
+}
+
+class RegistroDeProductos <<Singleton>> {
+  --
+  + buscarProducto(codigoBarras : String) : Producto
+  + agregarProducto(producto : Producto) : void
+  + listarStockBajo() : Producto[]
 }
 
 class Producto {
-  - codigoProducto : String  <<clave>>
+  - codigoBarras : String  <<clave>>
   - nombreProducto : String
   - descripcionProducto : String
   - stockMinimo : int
   - estadoProducto : boolean
   --
-  + {static} crear(codigoProducto : String, nombreProducto : String, descripcionProducto : String, categoria : Categoria, stockMinimo : int, responsable : Usuario) : Producto
+  + {static} crear(codigoBarras : String, nombreProducto : String, descripcionProducto : String, categoria : Categoria, stockMinimo : int, responsable : Usuario) : Producto
   + modificar(nombreProducto : String, descripcionProducto : String, categoria : Categoria, stockMinimo : int) : void
   + darBaja() : void
-  + buscarLote(nroLote : String, fechaVencimiento : Date) : Lote
+  + estaActivo() : boolean
+  + getCodigoBarras() : String
   + agregarLote(lote : Lote) : void
   + getLotes() : Lote[]
-  + getLotesPorIngreso() : Lote[]
-  + getCodigoProducto() : String
+  + getStockMinimo() : int
+  + getLotesDisponibles() : Lote[]
+  + getStockDisponible() : int
   + tieneStockBajo() : boolean
-  + estaActivo() : boolean
+}
+
+' ===================== Stock por lote =====================
+
+class RegistroDeLotes <<Singleton>> {
+  --
+  + buscarLote(nroLote : String) : Lote
+  + agregarLote(lote : Lote) : void
+  + listarProximosAVencer(dias : int) : Lote[]
+  + listarVencidosEnVigentes() : Lote[]
+  + listarLotesEnVencidos() : Lote[]
 }
 
 class Lote {
-  - nroLote : String  <<clave en el producto>>
-  - fechaVencimiento : Date  <<clave en el producto>>
-  - fechaPrimerIngreso : Date
-  - cantidadLote : int
+  - nroLote : String  <<clave>>
+  - fechaVencimiento : Date
+  - fechaIngreso : Date
+  - cantVigentes : int
+  - cantVencidos : int
+  - cantFallados : int
   --
-  + {static} crear(producto : Producto, nroLote : String, cantidad : int, fechaVencimiento : Date) : Lote
-  + aumentarCantidad(cantidad : int) : int
-  + descontar(cantidad : int) : int
-  + corregirCantidad(cantidadReal : int) : int
-  + trasladarAVencido() : StockVencido
-  + estaVencido(fecha : Date) : boolean
-  + estaPendienteDeTraslado(fecha : Date) : boolean
+  + {static} crear(nroLote : String, producto : Producto, fechaVencimiento : Date, cantidadVigentes : int, cantidadFalladas : int) : Lote
+  + coincide(producto : Producto, fechaVencimiento : Date) : boolean
+  + sumarIngreso(cantidadVigentes : int, cantidadFalladas : int) : void
+  + estaVencido() : boolean
   + estaProximoAVencer(dias : int) : boolean
-  + getNroLote() : String
-  + getCantidadLote() : int
-  + getFechaVencimiento() : Date
-  + getFechaPrimerIngreso() : Date
+  + tienePendienteDeTraslado() : boolean
+  + tieneEnVencidos() : boolean
+  + getTotalFisico() : int
+  + getCantidad(tipo : TipoCantidad) : int
   + getProducto() : Producto
-  + getStockVencido() : StockVencido
+  + descontarVigentes(cantidad : int) : void
+  + marcarFalladas(cantidad : int) : void
+  + trasladar(movimiento : Movimiento) : void
+  + retirar(movimiento : Movimiento) : void
+  + ajustar(tipo : TipoCantidad, cantidadNueva : int) : int
 }
 
-class StockVencido {
+' ===================== Movimientos =====================
+
+class RegistroDeMovimientos <<Singleton>> {
+  --
+  + agregarMovimiento(movimiento : Movimiento) : void
+}
+
+class Movimiento {
+  - nroMovimiento : int  <<clave>>
+  - tipoMovimiento : TipoMovimiento
+  - fechaHora : DateTime
+  - observacion : String
+  --
+  + {static} crear(tipo : TipoMovimiento, responsable : Usuario, observacion : String) : Movimiento
+  + agregarDetalle(lote : Lote, tipo : TipoCantidad, cantidad : int, motivo : String) : void
+  + agregarDetalleAjuste(lote : Lote, tipo : TipoCantidad, cantidadAnterior : int, cantidadNueva : int, motivo : String) : void
+  + tieneDetalles() : boolean
+}
+
+class DetalleMovimiento {
+  - tipoCantidad : TipoCantidad  <<clave en el movimiento>>
   - cantidad : int
-  --
-  + {static} crear(lote : Lote, cantidad : int) : StockVencido
-  + descontar(cantidad : int) : int
-  + estaRetirado() : boolean
-  + getCantidad() : int
-  + getLote() : Lote
-}
-
-' ===================== Movimientos de stock =====================
-' RN-07: todo movimiento queda registrado con el usuario y la fecha.
-' RN-08: el stock nunca se edita a mano, solo mediante estos movimientos.
-
-abstract class MovimientoStock {
-  - fecha : Date
-  --
-  + {abstract} aplicar() : boolean
-  + getFecha() : Date
-  + getUsuario() : Usuario
-}
-
-class IngresoMercaderia {
-  - nroIngreso : int  <<clave>>
-  - codigoProducto : String
-  - nroLote : String
-  - fechaVencimiento : Date
-  - cantidad : int
-  - depositoIngreso : String
-  --
-  + {static} registrar(producto : Producto, nroLote : String, cantidad : int, fechaVencimiento : Date, depositoIngreso : String, responsable : Usuario) : IngresoMercaderia
-  + aplicar() : boolean
-  + getProducto() : Producto
-  + getCantidad() : int
-}
-
-class EgresoMercaderia {
-  - nroEgreso : int  <<clave>>
-  - codigoProducto : String
-  - cantidad : int
-  --
-  + {static} registrar(producto : Producto, cantidad : int, responsable : Usuario) : EgresoMercaderia
-  + aplicar() : boolean
-  + agregarDetalle(detalle : DetalleEgreso) : void
-  + getDetalles() : DetalleEgreso[]
-  + getProducto() : Producto
-  + getCantidad() : int
-}
-
-class DetalleEgreso {
-  - cantidadDescontada : int
-  --
-  + {static} crear(egreso : EgresoMercaderia, lote : Lote, cantidadDescontada : int) : DetalleEgreso
-  + getLote() : Lote
-  + getCantidadDescontada() : int
-}
-
-class AjusteStock {
-  - nroAjuste : int  <<clave>>
-  - codigoProducto : String
-  - nroLote : String
-  - fechaVencimiento : Date
-  - cantidadReal : int
   - motivo : String
+  - cantidadAnterior : int
+  - cantidadNueva : int
   --
-  + {static} registrar(lote : Lote, cantidadReal : int, motivo : String, responsable : Usuario) : AjusteStock
-  + aplicar() : boolean
-  + getProducto() : Producto
-  + getMotivo() : String
+  + {static} crear(lote : Lote, tipo : TipoCantidad, cantidad : int, motivo : String) : DetalleMovimiento
 }
 
-class TrasladoVencido {
-  - nroTraslado : int  <<clave>>
-  - codigoProducto : String
-  - nroLote : String
-  - fechaVencimiento : Date
-  - cantidad : int
-  --
-  + {static} registrar(lote : Lote, responsable : Usuario) : TrasladoVencido
-  + aplicar() : boolean
-  + getProducto() : Producto
-  + getCantidad() : int
-}
+' ===================== Controladores (uno por caso de uso) =====================
+package "Controladores (uno por caso de uso)" {
 
-class RetiroVencido {
-  - nroRetiro : int  <<clave>>
-  - codigoProducto : String
-  - nroLote : String
-  - fechaVencimiento : Date
-  - cantidad : int
-  --
-  + {static} registrar(loteVencido : StockVencido, cantidad : int, responsable : Usuario) : RetiroVencido
-  + aplicar() : boolean
-  + getProducto() : Producto
-  + getCantidad() : int
+class ControladorIniciarSesion {
+  + iniciarSesion(nombreUsuario : String, contraseña : String) : String
 }
+class ControladorGestionarUsuario {
+  + altaUsuario(nombreUsuario : String, contraseña : String, nombreCompleto : String, nombreRol : TipoRol) : String
+  + modificarUsuario(nombreUsuario : String, nombreCompleto : String, contraseña : String, nombreRol : TipoRol) : String
+  + darBajaUsuario(nombreUsuario : String) : String
+}
+class ControladorGestionarCategoria {
+  + altaCategoria(nombreCategoria : String, descripcionCategoria : String) : String
+  + modificarCategoria(nombreCategoria : String, descripcionCategoria : String) : String
+}
+class ControladorGestionarProducto {
+  + altaProducto(codigoBarras : String, nombreProducto : String, descripcionProducto : String, nombreCategoria : String, stockMinimo : int) : String
+  + modificarProducto(codigoBarras : String, nombreProducto : String, descripcionProducto : String, nombreCategoria : String, stockMinimo : int) : String
+  + darBajaProducto(codigoBarras : String) : String
+}
+class ControladorRegistrarIngreso {
+  + registrarIngreso(codigoBarras : String, nroLote : String, fechaVencimiento : Date, cantidadVigentes : int, cantidadFalladas : int, motivo : String) : String
+}
+class ControladorRegistrarSalida {
+  + registrarSalida(renglones : RenglonSalida[]) : String
+}
+class ControladorRegistrarFalla {
+  + registrarFalla(nroLote : String, cantidad : int, motivo : String) : String
+}
+class ControladorRegistrarTraslado {
+  + registrarTraslado(nrosLote : String[]) : String
+}
+class ControladorRegistrarRetiroFabrica {
+  + registrarRetiroFabrica(observacion : String) : String
+}
+class ControladorAjustarStock {
+  + ajustarStock(nroLote : String, tipo : TipoCantidad, cantidadNueva : int, motivo : String) : String
+}
+class ControladorConsultarAlertas {
+  + consultarAlertas() : PanelAlertas
+}
+class ControladorConsultarStock {
+  + consultarStock(codigoBarras : String) : ConsultaStock
+}
+}
+ControladorIniciarSesion -[hidden]down- ControladorRegistrarIngreso
+ControladorGestionarUsuario -[hidden]down- ControladorRegistrarSalida
+ControladorGestionarCategoria -[hidden]down- ControladorRegistrarFalla
+ControladorGestionarProducto -[hidden]down- ControladorRegistrarTraslado
+ControladorRegistrarIngreso -[hidden]down- ControladorRegistrarRetiroFabrica
+ControladorRegistrarSalida -[hidden]down- ControladorAjustarStock
+ControladorRegistrarFalla -[hidden]down- ControladorConsultarAlertas
+ControladorRegistrarTraslado -[hidden]down- ControladorConsultarStock
 
 ' ===================== Relaciones =====================
 
-Rol "1" -- "0..*" Usuario : asigna >
-RegistroDeUsuarios "1" o-- "0..*" Usuario : registra >
-RegistroDeUsuarios "1" o-- "0..*" Rol : contiene >
+RegistroDeUsuarios "1" o-- "0..*" Usuario
+RegistroDeUsuarios "1" o-- "2" Rol
+Usuario "0..*" --> "1" Rol : tiene >
+
+RegistroDeCategorias "1" o-- "0..*" Categoria
+RegistroDeProductos "1" o-- "0..*" Producto
+Producto "0..*" --> "1" Categoria : pertenece a >
+
+RegistroDeLotes "1" o-- "0..*" Lote
+Producto "1" -- "0..*" Lote : agrupa >
+
+RegistroDeMovimientos "1" o-- "0..*" Movimiento
+Movimiento "0..*" --> "1" Usuario : registrado por >
+Movimiento "1" *-- "1..*" DetalleMovimiento : contiene >
+DetalleMovimiento "0..*" --> "1" Lote : afecta >
+
 Rol ..> TipoRol
-
-Catalogo "1" o-- "0..*" Categoria : organiza >
-Catalogo "1" o-- "0..*" Producto : contiene >
-Catalogo "1" o-- "0..*" StockVencido : guarda vencidos >
-Categoria "1" -- "0..*" Producto : clasifica >
-Producto "1" *-- "0..*" Lote : se agrupa en >
-Lote "1" -- "0..1" StockVencido : vence en >
-
-MovimientoStock <|-- IngresoMercaderia
-MovimientoStock <|-- EgresoMercaderia
-MovimientoStock <|-- AjusteStock
-MovimientoStock <|-- TrasladoVencido
-MovimientoStock <|-- RetiroVencido
-
-Usuario "1" -- "0..*" MovimientoStock : registra >
-
-IngresoMercaderia "0..*" --> "1" Lote : crea >
-EgresoMercaderia "1" *-- "1..*" DetalleEgreso : detalla >
-DetalleEgreso "0..*" --> "1" Lote : descuenta de >
-AjusteStock "0..*" --> "1" Lote : corrige >
-TrasladoVencido "0..1" --> "1" Lote : traslada >
-RetiroVencido "0..*" --> "1" StockVencido : descuenta >
-
-note bottom of Usuario
-  La autenticacion y el cierre de sesion los maneja el
-  sistema (control de acceso), no la entidad Usuario:
-  por eso no son operaciones de esta clase. El usuario
-  se busca en RegistroDeUsuarios.
-  RN-11: el alta, la modificacion y la baja de usuarios,
-  categorias y productos, y el ajuste de stock, exigen un
-  usuario Administrador. El controlador de cada operacion
-  lo verifica con esAdministrador() sobre el usuario
-  responsable. Los roles son fijos (TipoRol). El ingreso, el egreso,
-  el traslado y el retiro de vencidos y las consultas los puede
-  ejecutar el Empleado. El ajuste queda solo para correcciones.
-end note
-
-note bottom of Catalogo
-  El Catalogo (Singleton) centraliza las consultas del inventario que
-  no son de un producto puntual: buscar, listar, calcular el stock
-  vigente, pendiente de traslado y vencido de un producto, y los
-  listados de stock bajo, proximos a vencer y pendientes de traslado
-  (recorriendo los lotes de cada producto).
-  Asi Producto no se encarga de juntar ni contar.
-  RegistroDeUsuarios (Singleton) cumple el mismo papel para
-  usuarios y roles.
-end note
-
-note bottom of Lote
-  RN-04: todas las unidades del lote comparten
-  la fecha de vencimiento impresa en la caja.
-  RN-25: si ingresa vencido y se guarda en el
-  deposito de vencidos, el ingreso lo pasa a
-  StockVencido. RN-26: un lote vencido no recibe
-  ingresos ni ajustes.
-  RN-24: el egreso descuenta de los lotes vigentes
-  ordenados por fechaPrimerIngreso (FIFO); si el lote
-  recibe mas mercaderia, esa fecha no cambia. Cuanto
-  se desconto de cada lote queda en DetalleEgreso.
-  RN-15: al vencer queda pendiente de traslado
-  (estaVencido y cantidadLote > 0).
-  RN-23: al trasladarlo (CU-10), trasladarAVencido()
-  crea el StockVencido con toda su cantidad y deja
-  cantidadLote en 0. El lote y su StockVencido se
-  identifican por codigoProducto + nroLote +
-  fechaVencimiento (RN-27).
-end note
-
+Movimiento ..> TipoMovimiento
+DetalleMovimiento ..> TipoCantidad
+ControladorRegistrarSalida ..> RenglonSalida
+ControladorConsultarAlertas ..> PanelAlertas
+ControladorConsultarStock ..> ConsultaStock
 @enduml

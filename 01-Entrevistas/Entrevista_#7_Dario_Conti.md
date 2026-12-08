@@ -2,60 +2,62 @@
 
 **Entrevistado:** Darío Fabián Conti  
 **Contexto:** Distribuidora de productos capilares  
-**Objetivo:** Validar los cambios surgidos al revisar el modelo después de la sexta entrevista: cómo se identifican los productos y las cajas, qué pasa con la mercadería entre que vence y se lleva al cuarto de vencidos, cómo se registran las salidas de mercadería y en qué orden sale.
+**Objetivo:** Definir el control de stock por lote, el circuito de vencidos y fallados entre las dos habitaciones y el retiro de fábrica.
 
 ---
 
-## 1. Cómo vienen identificados los productos y las cajas
+## 1. Identificación de productos y lotes
 
-**Cuando te llega un producto, ¿trae algún código de barras impreso? ¿Es el mismo para todas las unidades de ese producto?**
-Sí, todos los productos vienen con su código de barras. Es el mismo para todas las unidades del mismo producto, así que con pasarlo por el lector ya sabés cuál es.
+**¿Cómo vienen identificados los productos que te llegan?**
+Cada producto trae su código de barras, su número de lote y su fecha de vencimiento. Nada de eso lo ponemos nosotros: viene directo de fábrica. Son productos de la rama de la medicina y químicos, así que los lotes y los vencimientos están controlados por ANMAT.
 
-**En las cajas, además de la fecha de vencimiento, ¿viene algún número de partida o de lote? ¿Eso lo pone el fabricante?**
-Sí, la caja trae impreso el número de lote junto con la fecha de vencimiento. Eso lo pone el fabricante, nosotros no tocamos nada.
+**¿Trabajás con varias marcas?**
+No, manejamos una sola marca, con distintos productos.
 
-**¿Alguna vez te llegaron dos cajas del mismo producto con el mismo número de lote pero con distinta fecha de vencimiento?**
-No es lo normal, pero puede pasar que el fabricante repita un número. Si la fecha es distinta, para mí es otra partida y la tengo que tener separada, porque vence en otro momento.
+**¿Puede pasar que te lleguen dos cajas con el mismo número de lote de partidas distintas?**
+No. Como está todo controlado por ANMAT, el número de lote no se repite entre partidas distintas. Nunca se va a repetir: todas las cajas de una misma partida traen el mismo lote y la misma fecha.
 
-## 2. Lo que vence y todavía no se movió
+## 2. Salidas de mercadería
 
-**Cuando te das cuenta de que algo se venció, ¿lo llevás en el momento al otro cuarto, o a veces queda unos días en el depósito hasta que alguien lo mueve? ¿Quién se encarga de moverlo?**
-Lo ideal es moverlo enseguida, pero no siempre se puede en el momento. A veces queda un tiempo en el depósito hasta que alguien lo lleva al otro cuarto. Lo puede mover cualquiera, yo o los chicos.
+**¿Vamos a registrar las ventas como un punto de venta, con precios y cobros?**
+No, por ahora no. Lo que necesito es el control del stock para cuando algo sale.
 
-**¿Te serviría que el sistema te muestre una lista de lo que ya se venció pero todavía sigue en el depósito, para que no se te pase?**
-Sí, eso me sirve un montón. Justamente lo que me preocupa es que algo vencido quede mezclado con lo bueno y se me pase. Si tengo una lista de lo que hay que mover, no se me escapa.
+**Cuando sale mercadería, ¿cómo se descuenta?**
+Se tiene que descontar del lote del que salió. Por ejemplo, si saco 10 desodorantes, 3 del lote 500 y 7 del lote 502, que se descuente de cada lote lo que salió y que quede marcado qué lote salió.
 
-**Pensábamos que, cuando lleven la caja al otro cuarto, pasen el producto por el lector y carguen el número de lote y la fecha que trae la caja, así queda anotado quién la movió y cuándo. ¿Te parece práctico, o se complica en el día a día?**
-Me parece bien. Como casi nunca me queda algo vencido, no es algo que tengan que hacer todos los días, así que no complica. Y me sirve saber quién lo movió y cuándo.
+**¿Y si alguien intenta sacar un producto de un lote que ya está vencido?**
+Que no lo deje elegir. Y si se escanea un producto que está vencido, que avise que está vencido.
 
-**Mientras esa caja vencida siga en el depósito, ¿querés que se cuente igual dentro de todo lo que tenés, aunque ya no se pueda usar?**
-Sí, que se cuente. Lo que les dije la otra vez: quiero que la suma me dé todo lo que tengo en el edificio. Pero que quede claro que eso ya no se puede usar.
+## 3. Vencimiento
 
-## 3. Cuando llega algo ya vencido
+**Cuando llega la fecha de vencimiento, ¿se vence todo el lote o puede vencerse una parte?**
+Se vence entero. Todo lo que queda de ese lote está vencido.
 
-**¿Alguna vez te llegó mercadería que ya estaba vencida? ¿Qué hiciste con ella: la dejaste en el depósito o la mandaste directo al cuarto de vencidos?**
-Es raro, pero puede pasar. Depende del momento: a veces se deja en el depósito hasta acomodarla, y a veces va directo al cuarto de vencidos. Me sirve poder elegir dónde va cuando la cargamos.
+## 4. Productos fallados
 
-## 4. Las salidas de mercadería
+**Además de los vencidos, ¿hay productos que te lleguen con fallas?**
+Sí. Puede pasar que de un mismo lote algunos productos estén bien y otros vengan fallados. Necesito poder diferenciar esos productos y descontar los fallados, y seguir controlando los que sí se pueden vender aunque hayan venido en la misma caja.
 
-**Hoy, cuando sale mercadería del depósito, ¿cómo lo anotan? ¿Quién lo hace?**
-Hoy se anota como se puede, en papel o en la planilla, y no siempre queda todo. Por eso nunca termino de saber cuánto tengo.
+**¿Qué hacés con un producto fallado?**
+Se manda con los vencidos y se manda a la fábrica de nuevo.
 
-**Como las ventas quedaron para más adelante, para esta primera etapa pensamos anotar solo qué producto sale y cuántas unidades, sin cliente ni precio. ¿Con eso te alcanza para tener el stock al día?**
-Sí, para el stock me alcanza. Lo que necesito ahora es saber cuánto me queda. Lo de las ventas lo vemos más adelante.
+## 5. Las dos habitaciones
 
-**¿Tus empleados deberían poder anotar esas salidas, o preferís hacerlo vos? ¿Y las correcciones cuando el número no coincide con lo que hay?**
-Las salidas las tienen que poder anotar los chicos, porque son los que sacan la mercadería. Las correcciones prefiero hacerlas yo, así sé que el número que queda es el que corresponde.
+**¿Dónde está guardada la mercadería?**
+Los productos vigentes y los vencidos están en habitaciones distintas, pero dentro del mismo edificio. El problema que tengo es que es difícil detectar cuándo un producto vencido salió de la habitación de vigentes, o si nunca salió.
 
-## 5. En qué orden sale la mercadería
+**¿Qué necesitás controlar entonces?**
+Saber cuándo hay productos vencidos en la habitación de vigentes y cuándo los vencidos entraron a la habitación de vencidos.
 
-**Cuando sacás mercadería de un producto, ¿agarrás primero la que llegó antes?**
-Sí, siempre sale primero lo que entró antes. Así no se me queda mercadería vieja en el fondo.
+**Para registrar ese paso, ¿te sirve hacerlo lote por lote, pasando cada caja por el lector al moverla?**
+Sí, por lote.
 
-**Si te vuelve a llegar más de la misma partida que ya tenías (mismo lote y misma fecha), ¿la juntás con la que estaba? En ese caso, ¿sale todo junto como si fuera la misma partida?**
-Sí, si es el mismo lote y la misma fecha es lo mismo, la junto con la que ya tenía y sale todo junto, en el orden en que había llegado esa partida.
+## 6. Retiro de fábrica
 
-## 6. Cierre
+**Cuando la fábrica viene a buscar lo vencido, ¿cómo se registra?**
+La mercadería se va toda junta. Agarramos todo lo que está en la aplicación como vencido y se lo llevan. No es que vas escaneando producto por producto qué se va y qué no, porque uno ya tiene el control de qué es lo que se está yendo. Los productos se identifican por el código de barras de fábrica.
 
-**Para cerrar, a ver si entendimos bien: cada producto se reconoce por su código de barras, y cada caja por el lote y la fecha que trae impresos; lo que vence queda pendiente hasta que alguien lo lleva al otro cuarto y lo pasa por el lector, y mientras tanto se sigue contando; las salidas se anotan con el producto y la cantidad, y sale primero lo que llegó antes. ¿Es así? ¿Hay algo que cambiarías?**
-Sí, es así. Con eso tengo el stock ordenado, lo vencido separado y contado, y sé siempre cuánto tengo de cada cosa.
+## 7. Cierre
+
+**Para cerrar: el sistema controla el stock por lote dentro de cada producto; las salidas se descuentan de cada lote; un lote vencido no se puede sacar y avisa si se escanea; el lote vence entero; los fallados se separan con los vencidos; el traslado a la habitación de vencidos se registra por lote; y el retiro de fábrica se registra de una sola vez. ¿Es así?**
+Está bien así.

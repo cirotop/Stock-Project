@@ -1,6 +1,6 @@
 @startuml DSD_CU-04_darBajaProducto
 ' Diagrama de Secuencia de Diseño (DSD) - CU-04 Gestionar producto - darBajaProducto
-' Estilo de los ejemplos de la teoría (introducirArticulo / crearNuevaVenta).
+' Control de stock por lote. Basado en Modificaciones/05-Caso De Uso y Modificaciones/07-Diagrama De Clases.
 hide footbox
 skinparam shadowing false
 skinparam defaultFontName Arial
@@ -21,35 +21,21 @@ skinparam SequenceGroupHeaderFontColor black
 skinparam NoteBackgroundColor white
 skinparam NoteBorderColor black
 
-actor "<u>u:Usuario</u>" as u
-participant "<u>cgp:ControladorGestionarProducto</u>" as cgp
-participant "<u>responsable:Usuario</u>" as resp
-participant "<u>cat:«Singleton»Catalogo</u>" as cat
-participant "<u>productos[i]:Producto</u>" as pi
-participant "<u>p:Producto</u>" as p
+actor "<u>adm:Usuario</u>" as u
+participant "<u>cp:ControladorGestionarProducto</u>" as cp
+participant "<u>rp:«Singleton»RegistroDeProductos</u>" as rp
+participant "<u>pr:Producto</u>" as pr
 
-u -> cgp ++ : darBajaProducto(codigoProducto : String)
-cgp -> resp ++ : esAdministrador()
-resp --> cgp -- : «esAdmin : boolean»
-alt el usuario es administrador (RN-11)
-  cgp -> cat ++ : buscarProducto(codigoProducto : String)
-  group bucle [para cada producto en productos]
-    cat -> pi ++ : getCodigoProducto()
-    pi --> cat -- : «codigo : String»
-  end
-  note right of cat
-    si codigo = codigoProducto
-    p = productos[i]
-    cortar iteración
-  end note
-  cat --> cgp -- : «p : Producto»
-  cgp -> p ++ : darBaja()
-  note right of p : baja lógica: el producto queda inactivo (RN-10)
-  p --> cgp --
-  cgp --> u : «"producto dado de baja" : String»
-else el usuario no es administrador
-  cgp --> u : «"no tiene permiso para esta operación" : String»
+u -> cp ++ : darBajaProducto(codigoBarras : String)
+cp -> rp ++ : buscarProducto(codigoBarras : String)
+rp --> cp -- : «pr : Producto»
+alt pr existe
+  cp -> pr ++ : darBaja()
+  note right of pr : baja lógica (RN-11). Sus lotes siguen\nen consultas, alertas, traslado y retiro (RN-19)
+  pr --> cp --
+  cp --> u : «"producto dado de baja" : String»
+else el producto no existe
+  cp --> u : «"El producto no existe" : String»
 end
-deactivate cgp
-
+deactivate cp
 @enduml

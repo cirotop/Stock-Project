@@ -1,58 +1,48 @@
 # Requerimientos Funcionales - Stock Proyect
 
-> **Versión anterior a la 6ta entrevista.** La versión vigente es [Requerimientos post 6ta entrevista](Requerimientos_post%206ta%20entrevista.md).
-
-Funcionalidades que debe cumplir el sistema de gestión de la distribuidora de productos capilares, según lo relevado en las 5 entrevistas con Darío Fabián Conti.
+Funcionalidades que debe cumplir el sistema de control de stock por lote de la distribuidora de productos capilares, según lo relevado en las entrevistas con Darío Fabián Conti (1 a 7) y en la Charla Previa de Reestructuración. El sistema se centra **exclusivamente en el control de stock**: cuánto hay de cada producto, en qué lote y en qué habitación del edificio.
 
 ## RF-01 Gestión de usuarios y seguridad
 - Acceso al sistema mediante usuario y contraseña.
 - Dos roles: Administrador (acceso total) y Empleado (funciones limitadas).
-- Restricción de permisos: el Empleado no puede modificar precios ni stock, ni acceder a la caja diaria y los resúmenes mensuales; esas funciones son exclusivas del Administrador.
-- ABM de usuarios (la baja es lógica: el usuario queda inactivo).
+- Cada usuario registra nombre de usuario, contraseña, nombre y apellido y rol.
+- Alta, modificación (datos, contraseña y rol) y baja lógica de usuarios, exclusivas del Administrador.
 
-## RF-02 Gestión de productos, categorías y stock
-- ABM de productos (baja lógica).
-- ABM de categorías para agrupar los productos.
-- Control de stock: actualización automática del inventario tras cada venta, ingreso de mercadería o ajuste.
-- Definición de un stock mínimo por producto.
-- Alerta de stock bajo mostrada como listado/panel al ingresar al sistema (consulta pasiva, no notificación push).
-- Ajuste manual de stock con registro del motivo.
+## RF-02 Gestión de productos y categorías
+- Alta, modificación y baja lógica de productos, exclusivas del Administrador.
+- Cada producto se identifica por su código de barras de fábrica, único, y registra nombre, descripción, categoría y stock mínimo.
+- Alta y modificación de categorías para agrupar los productos (shampoo, acondicionador, tinturas, fijadores, etc.), exclusivas del Administrador.
+- La lectura del código de barras identifica el producto en todas las operaciones de stock.
 
-## RF-03 Vencimientos
-- Fecha de vencimiento única por producto, que se actualiza en cada ingreso de mercadería.
-- Alerta de productos próximos a vencer (15 días de anticipación) y de productos vencidos, sin bloquear la venta.
+## RF-03 Lotes e ingreso de mercadería
+- El stock de cada producto se controla por lote. El número de lote y la fecha de vencimiento vienen de fábrica y solo se registran tal como vienen.
+- Registro del ingreso de mercadería: se lee el código de barras y se cargan número de lote, fecha de vencimiento y cantidad.
+- El número de lote es único en todo el sistema. Si se ingresa un lote ya existente del mismo producto y con la misma fecha de vencimiento, la cantidad se suma a ese lote; si coincide el número pero no el producto o la fecha, el ingreso se rechaza.
+- Si al ingresar ya vienen unidades falladas, se registran como falladas, con su motivo.
 
-## RF-04 Ventas
-- Registro de ventas con uno o más productos (cantidad y precio vigente al momento de la venta).
-- Cálculo automático del total de la venta.
-- Uno o más medios de pago combinables en una misma venta, cada uno con su monto.
-- Anulación de ventas con reposición automática del stock (exclusivo del Administrador).
-- Generación de comprobante en PDF opcional, únicamente a pedido del cliente.
+## RF-04 Salidas de mercadería por lote
+- Registro de la salida de mercadería indicando, para cada producto, de qué lote o lotes sale cada cantidad (por ejemplo, 3 unidades del lote 500 y 7 del lote 502).
+- Cada lote descuenta lo suyo y queda registrado qué lote salió.
+- En cada salida se leen el código de barras y el número de lote de la caja. Un lote vencido no se puede elegir: si se lee un producto de un lote vencido, el sistema muestra "El producto está vencido".
+- No se puede sacar de un lote más unidades vigentes de las que tiene en la habitación de vigentes.
 
-## RF-05 Clientes y cuenta corriente
-- Registro de clientes, solo para ventas a plazo o revendedores.
-- Registro de la condición de responsable inscripto del cliente (dato de referencia para la facturación en ARCA, gestionada fuera del sistema).
-- Cuenta corriente: la venta a plazo genera una deuda por el total, que el cliente abona en pagos parciales registrados (fecha y monto).
-- Interés y fecha límite de pago definidos manualmente por el Administrador.
-- Marcado manual de morosidad; al vender a un cliente moroso, el sistema muestra una alerta sin bloquear la venta.
+## RF-05 Fallas, vencimientos y traslado a la habitación de vencidos
+- Registro de unidades falladas de un lote, con su motivo: pasan de vigentes a falladas y se separan con los vencidos hasta el retiro de fábrica.
+- El vencimiento es del lote entero: el sistema considera vencido un lote cuando llega su fecha de vencimiento, sin intervención del usuario.
+- Registro del traslado, por lote, de la mercadería vencida desde la habitación de vigentes a la habitación de vencidos, leyendo cada caja al moverla. El traslado deja la fecha y el usuario.
+- El stock de cada lote se muestra separado en tres cantidades: vigentes, vencidos y fallados. La suma coincide con lo que hay físicamente en el edificio.
 
-## RF-06 Precios y listas de precios
-- Un único precio de venta por producto.
-- Modificación de precios exclusiva del Administrador.
-- Generación de la lista de precios a partir de los productos y sus precios vigentes, con exportación o impresión (PDF).
+## RF-06 Retiro de fábrica y ajustes de stock
+- Registro del retiro de fábrica en una sola operación: se descuenta toda la mercadería que está en la habitación de vencidos, sin leer unidad por unidad. Exclusivo del Administrador.
+- Ajuste manual de cualquiera de las cantidades de un lote, con motivo obligatorio, cuando el conteo físico no coincide con el sistema. Exclusivo del Administrador.
+- Toda operación de stock queda registrada como un movimiento, con su tipo, fecha y hora, usuario y detalle por lote.
 
-## RF-07 Ingreso de mercadería
-- Registro del ingreso con producto, proveedor, cantidad y fecha de vencimiento de la tanda.
-- Actualización automática del stock y de la fecha de vencimiento del producto.
-- Carga del gasto total de la compra (monto total, no por unidad) en el mismo momento del ingreso.
+## RF-07 Consultas y alertas
+- Panel de alertas al ingresar al sistema, con tres listados:
+  - **Stock bajo:** productos activos cuyo stock disponible está por debajo de su stock mínimo.
+  - **Próximos a vencer:** lotes no vencidos, con vigentes, que vencen dentro de los próximos 15 días.
+  - **Vencidos en vigentes:** lotes vencidos que todavía tienen unidades en la habitación de vigentes.
+- Consulta del stock de un producto, con el detalle de cada lote y de sus cantidades por habitación.
 
-## RF-08 Caja y resúmenes
-- Cierre de caja diario sobre una única caja, una vez por día: el sistema calcula el total del día según las ventas, el Empleado verifica contra la caja física y carga la diferencia (faltante o sobrante) con un comentario, sin necesitar al Administrador.
-- Resúmenes mensuales (exclusivos del Administrador): total vendido, total de caja acumulado, cantidad de ventas y gasto del mes en compra de mercaderías.
-
-## RF-09 Datos
-- Migración de los datos existentes desde las fuentes actuales (papel y planilla de Google).
-
-## Fuera de alcance / trabajo futuro
-- Integración con el sistema del laboratorio (opcional, no crítica).
-- Gestión de pedidos a proveedores dentro del sistema (hoy se resuelve por teléfono/WhatsApp; se apoya en la alerta de stock bajo).
+## Fuera de alcance
+Quedan fuera de esta etapa: punto de venta / ventas con precios y cobros, listas de precios, clientes y cuenta corriente, medios de pago, caja y resúmenes mensuales, facturación e IVA, proveedores y pedidos, e integración con el sistema de la fábrica / laboratorio.

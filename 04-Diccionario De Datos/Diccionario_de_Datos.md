@@ -1,6 +1,6 @@
 # Diccionario de Datos - Stock Proyect
 
-Listado organizado con las definiciones precisas y rigurosas de los datos del sistema de control de stock de la distribuidora de productos capilares, siguiendo la notación de la metodología estructurada. Se documentan únicamente los datos que el usuario maneja: **no se incluyen identificadores internos (IDs autoincrementales)**, ya que no son visibles para el usuario; cada estructura se identifica por su **clave natural** (nombre o código). El stock vigente y el stock vencido se registran por separado.
+Listado organizado con las definiciones precisas y rigurosas de los datos del sistema de control de stock por lote de la distribuidora de productos capilares, siguiendo la notación de la metodología estructurada. Se documentan únicamente los datos que el usuario maneja: **no se incluyen identificadores internos (IDs autoincrementales)**, ya que no son visibles para el usuario; cada estructura se identifica por su **clave natural** (nombre, código o número). El stock se controla **por lote** y cada lote se reparte entre la habitación de vigentes y la habitación de vencidos.
 
 ---
 
@@ -27,15 +27,32 @@ Flujos de datos en reposo. Cada uno se identifica por su clave natural (@):
 
     Categoria = @nombreCategoria + (descripcionCategoria)
 
-    Producto = @codigoProducto + nombreProducto + (descripcionProducto) + nombreCategoria + stockMinimo + estadoProducto
+    Producto = @codigoBarras + nombreProducto + (descripcionProducto) + nombreCategoria + stockMinimo + estadoProducto
 
-    Lote = @codigoProducto + @nroLote + @fechaVencimiento + fechaPrimerIngreso + cantidadLote
+    Lote = @nroLote + codigoBarras + fechaVencimiento + fechaIngreso + cantVigentes + cantVencidos + cantFallados
 
-    StockVencido = @codigoProducto + @nroLote + @fechaVencimiento + cantidad
+    Movimiento = @nroMovimiento + tipoMovimiento + fechaHora + nombreUsuario + (observacion) + 1{DetalleMovimiento}n
 
-El vencimiento se maneja **por lote**: la mercadería ingresa en cajas y el fabricante imprime en cada caja su número de lote y su fecha de vencimiento (RN-03, RN-04, RN-27). Un producto tiene tantos lotes como ingresos distintos haya recibido, cada uno con su propia fecha de vencimiento y su propia cantidad. Por eso el lote se identifica por el producto, su número y su fecha: dos productos pueden tener el mismo número, y si el mismo número de lote llega con otra fecha, es otro lote. El StockVencido de un lote se identifica igual, con los datos impresos en la caja, que es lo que se lee al trasladarlo y al retirarlo.
+    DetalleMovimiento = @nroMovimiento + @nroLote + @tipoCantidad + cantidad + (motivo) + (cantidadAnterior) + (cantidadNueva)
 
-Cada lote guarda la fecha de su primer ingreso, que es la que ordena el egreso por FIFO (RN-24). Si el lote recibe más mercadería después, esa fecha no cambia: es la misma partida del fabricante.
+El **lote** se identifica solo por su número, porque la fábrica nunca lo repite y la distribuidora maneja una sola marca (RN-03). El número de lote, la fecha de vencimiento y el código de barras vienen impresos de fábrica (RN-04). Las tres cantidades del lote indican dónde está cada unidad (RN-05):
+
+| Cantidad | Habitación | Contenido |
+| :--- | :--- | :--- |
+| cantVigentes | Vigentes | Unidades vigentes. Son las únicas que pueden salir, si el lote no está vencido. |
+| cantVencidos | Vencidos | Unidades trasladadas porque el lote venció; esperan el retiro de fábrica. |
+| cantFallados | Vencidos | Unidades falladas, separadas junto con los vencidos; esperan el retiro de fábrica. |
+
+Cada **movimiento** es una operación de stock (RN-07) y tiene uno o más **detalles**: un renglón por lote y por cantidad afectada. El `tipoCantidad` del detalle indica qué cantidad del lote cambia; en la falla y el traslado es la cantidad de destino. `cantidadAnterior` y `cantidadNueva` solo se usan en el ajuste. `motivo` es obligatorio en la falla, en el ajuste y en las unidades que ingresan falladas (RN-16).
+
+| tipoMovimiento | Detalles que genera | Efecto sobre el lote |
+| :--- | :--- | :--- |
+| INGRESO | VIGENTES y, si hay, FALLADOS | Suma a esas cantidades (crea el lote si no existe) |
+| SALIDA | VIGENTES, uno por lote elegido | Resta de vigentes |
+| FALLA | FALLADOS | Pasa unidades de vigentes a fallados (RN-22) |
+| TRASLADO | VENCIDOS | Pasa las vigentes de un lote vencido a vencidos (RN-25) |
+| RETIRO_FABRICA | VENCIDOS y/o FALLADOS, por cada lote con unidades en la habitación de vencidos | Pone en cero vencidos y fallados (RN-26) |
+| AJUSTE | La cantidad corregida | Reemplaza cantidadAnterior por cantidadNueva |
 
 ---
 
@@ -43,32 +60,44 @@ Cada lote guarda la fecha de su primer ingreso, que es la que ordena el egreso p
 
 No se almacenan: el sistema los calcula a partir de los lotes.
 
-    stockVigente = suma de cantidadLote de los lotes del producto que todavía no vencieron
-    stockPendienteDeTraslado = suma de cantidadLote de los lotes del producto que ya vencieron
-    stockVencido = suma de cantidad de los registros de StockVencido del producto
-    stockTotalFisico = stockVigente + stockPendienteDeTraslado + stockVencido          (RN-19)
+    totalFisicoLote = cantVigentes + cantVencidos + cantFallados
+    estaVencido = fechaVencimiento <= fecha actual                                          (RN-20)
+    stockDisponibleProducto = suma de cantVigentes de los lotes del producto que no están vencidos   (RN-24)
 
-Un lote vencido sigue en el depósito principal y cuenta como pendiente de traslado hasta que se registra el traslado (CU-10). Al trasladarlo, su cantidad pasa a StockVencido y cantidadLote queda en 0, así no se cuenta dos veces.
+Un lote vencido conserva sus vigentes en la habitación de vigentes hasta que se registra su traslado; mientras tanto aparece en la alerta "vencidos en vigentes" (RN-21) y no cuenta en el stock disponible.
 
 ---
 
-## Flujos de datos (movimientos de stock)
+## Flujos de datos (operaciones de stock)
 
-Transacciones que actualizan el stock:
+Datos que el usuario ingresa en cada operación:
 
-    IngresoMercaderia = @nroIngreso + codigoProducto + nroLote + fechaVencimiento + cantidad + depositoIngreso + fechaIngreso + nombreUsuario
+    DatosIngreso = codigoBarras + nroLote + fechaVencimiento + cantidadVigentes + (cantidadFalladas + motivo)
 
-    EgresoMercaderia = @nroEgreso + codigoProducto + cantidad + fechaEgreso + nombreUsuario + 1{DetalleEgreso}n
+    DatosSalida = 1{codigoBarras + nroLote + cantidad}n          (se leen de la caja: código de barras y número de lote)
 
-    DetalleEgreso = @nroEgreso + @codigoProducto + @nroLote + @fechaVencimiento + cantidadDescontada
+    DatosFalla = nroLote + cantidad + motivo
 
-    AjusteStock = @nroAjuste + codigoProducto + nroLote + fechaVencimiento + cantidadReal + motivo + fechaAjuste + nombreUsuario
+    DatosTraslado = 1{nroLote}n
 
-    TrasladoVencido = @nroTraslado + codigoProducto + nroLote + fechaVencimiento + cantidad + fechaTraslado + nombreUsuario
+    DatosRetiroFabrica = (observacion)
 
-    RetiroVencido = @nroRetiro + codigoProducto + nroLote + fechaVencimiento + cantidad + fechaRetiro + nombreUsuario
+    DatosAjuste = nroLote + tipoCantidad + cantidadNueva + motivo
 
-El ingreso crea el lote con su fecha de vencimiento; el egreso descuenta la cantidad que sale de los lotes vigentes del producto, empezando por el de fecha de primer ingreso más antigua (FIFO), y guarda en un DetalleEgreso cuánto descontó de cada lote, así el egreso se puede reconstruir; el ajuste corrige la cantidad de un lote; el traslado pasa toda la cantidad de un lote vencido al stock vencido; el retiro descuenta del stock vencido de ese lote.
+    ConsultaStock = codigoBarras
+
+    ResultadoConsultaStock = codigoBarras + nombreProducto + stockDisponibleProducto + stockMinimo + 0{nroLote + fechaVencimiento + estaVencido + cantVigentes + cantVencidos + cantFallados + totalFisicoLote}n
+
+    PanelAlertas = 0{StockBajo}n + 0{ProximoAVencer}n + 0{VencidoEnVigentes}n
+
+    StockBajo = codigoBarras + nombreProducto + stockDisponibleProducto + stockMinimo
+
+    ProximoAVencer = codigoBarras + nombreProducto + nroLote + fechaVencimiento + cantVigentes
+
+    VencidoEnVigentes = codigoBarras + nombreProducto + nroLote + fechaVencimiento + cantVigentes
+
+
+Cada operación de stock genera un Movimiento con su tipo, fecha y hora y usuario; los datos ingresados se guardan en sus DetalleMovimiento.
 
 ---
 
@@ -76,10 +105,11 @@ El ingreso crea el lote con su fecha de vencimiento; el egreso descuenta la cant
 
 Datos elementales cuyo valor se elige de un conjunto cerrado de alternativas:
 
-    nombreRol = [ Administrador | Empleado ]
-    estadoUsuario = [ activo | inactivo ]
-    estadoProducto = [ activo | inactivo ]
-    depositoIngreso = [ principal | vencidos ]
+    nombreRol = [ ADMINISTRADOR | EMPLEADO ]
+    estadoUsuario = [ ACTIVO | INACTIVO ]
+    estadoProducto = [ ACTIVO | INACTIVO ]
+    tipoMovimiento = [ INGRESO | SALIDA | FALLA | TRASLADO | RETIRO_FABRICA | AJUSTE ]
+    tipoCantidad = [ VIGENTES | VENCIDOS | FALLADOS ]
 
 ---
 
@@ -89,35 +119,33 @@ Mínimas unidades indivisibles de datos, con su nombre, descripción, longitud, 
 
 | Nombre | Descripción | Longitud | Tipo | Dominio |
 | :--- | :--- | :---: | :--- | :--- |
-| nombreRol | Nombre del rol de usuario (clave). | 20 | Alfanumérico | Discreto: {(ADM, Administrador); (EMP, Empleado)} |
+| nombreRol | Nombre del rol de usuario (clave). | 20 | Alfabético | Discreto: {ADMINISTRADOR; EMPLEADO} |
 | descripcionRol | Detalle de los permisos del rol. | 100 | Alfanumérico | Texto libre |
-| nombreUsuario | Nombre de acceso al sistema (clave, único). | 30 | Alfanumérico | Texto libre |
-| contraseña | Contraseña almacenada cifrada (hash). | 255 | Alfanumérico | Texto libre |
-| nombreCompleto | Nombre y apellido del usuario. | 80 | Alfanumérico | Texto libre |
-| estadoUsuario | Estado del usuario (baja lógica). | 1 | Booleano | Discreto: {(1, activo); (0, inactivo)} |
+| nombreUsuario | Nombre de acceso al sistema de la persona (clave, único); solo letras, sin números. | 30 | Alfabético | Texto libre |
+| contraseña | Contraseña del usuario, de hasta 25 caracteres; se almacena cifrada (hash) (RN-10). | 25 | Alfanumérico | Texto libre |
+| nombreCompleto | Nombre y apellido del usuario; solo letras, sin números. | 80 | Alfabético | Texto libre |
+| estadoUsuario | Estado del usuario (baja lógica). | 1 | Booleano | Discreto: {(1, ACTIVO); (0, INACTIVO)} |
 | nombreCategoria | Nombre de la categoría de producto (clave). | 50 | Alfanumérico | Texto libre |
 | descripcionCategoria | Descripción de la categoría. | 150 | Alfanumérico | Texto libre |
-| codigoProducto | Código interno o de barras del producto (clave). | 30 | Alfanumérico | Texto libre |
+| codigoBarras | Código de barras de fábrica del producto (clave, único) (RN-02). | 30 | Alfanumérico | Texto libre |
 | nombreProducto | Nombre del producto. | 100 | Alfanumérico | Texto libre |
 | descripcionProducto | Descripción del producto. | 200 | Alfanumérico | Texto libre |
-| stockMinimo | Umbral mínimo que dispara la alerta de reposición. | — | Numérico (entero) | Continuo: {vi: 0; vf: n} |
-| estadoProducto | Estado del producto. | 1 | Booleano | Discreto: {(1, activo); (0, inactivo)} |
-| nroLote | Número del lote que el fabricante imprime en la caja (clave junto con codigoProducto y fechaVencimiento). | 30 | Alfanumérico | Texto libre |
-| fechaVencimiento | Fecha de vencimiento que el fabricante imprime en la caja; vale para todas las unidades del lote y forma parte de su clave. Puede ser anterior a la fecha actual si la mercadería llega vencida (CU-05, 3.d). | — | Fecha | Continuo: {vi: 01/01/2000; vf: n} |
-| fechaPrimerIngreso | Fecha y hora del primer ingreso del lote. No cambia si el lote recibe más mercadería; ordena el egreso por FIFO (RN-24). | — | Fecha y hora | Continuo: {vi: 14/05/2026; vf: fecha actual} |
-| cantidadLote | Cantidad de unidades vigentes que quedan en el lote. | — | Numérico (entero) | Continuo: {vi: 0; vf: n} |
-| cantidad | Cantidad de unidades del registro o movimiento. En los movimientos es al menos 1; en StockVencido llega a 0 cuando se retira todo. | — | Numérico (entero) | Continuo: {vi: 0; vf: n} |
-| nroIngreso | Identificador del ingreso de mercadería (clave). | — | Numérico (entero) | Continuo: {vi: 1; vf: n} |
-| depositoIngreso | Depósito donde se guarda la mercadería ingresada. Solo puede ser "vencidos" si la mercadería llegó vencida (RN-25). | 10 | Alfanumérico | Discreto: {principal; vencidos} |
-| fechaIngreso | Fecha y hora del ingreso de mercadería (RN-07). | — | Fecha y hora | Continuo: {vi: 14/05/2026; vf: fecha actual} |
-| nroEgreso | Identificador del egreso de mercadería (clave). | — | Numérico (entero) | Continuo: {vi: 1; vf: n} |
-| fechaEgreso | Fecha y hora del egreso de mercadería (RN-07). | — | Fecha y hora | Continuo: {vi: 14/05/2026; vf: fecha actual} |
-| cantidadDescontada | Cantidad que un egreso descontó de un lote determinado (RN-24). | — | Numérico (entero) | Continuo: {vi: 1; vf: n} |
-| nroAjuste | Identificador del ajuste de stock (clave). | — | Numérico (entero) | Continuo: {vi: 1; vf: n} |
-| cantidadReal | Cantidad real contada que corrige la cantidad del lote. | — | Numérico (entero) | Continuo: {vi: 0; vf: n} |
-| motivo | Motivo de la corrección del stock. | 150 | Alfanumérico | Texto libre |
-| fechaAjuste | Fecha y hora del ajuste de stock (RN-07). | — | Fecha y hora | Continuo: {vi: 14/05/2026; vf: fecha actual} |
-| nroTraslado | Identificador del traslado de mercadería vencida al depósito de vencidos (clave). | — | Numérico (entero) | Continuo: {vi: 1; vf: n} |
-| fechaTraslado | Fecha y hora del traslado de la mercadería vencida (RN-07). | — | Fecha y hora | Continuo: {vi: 14/05/2026; vf: fecha actual} |
-| nroRetiro | Identificador del retiro de mercadería vencida (clave). | — | Numérico (entero) | Continuo: {vi: 1; vf: n} |
-| fechaRetiro | Fecha y hora del retiro de la mercadería vencida (RN-07). | — | Fecha y hora | Continuo: {vi: 14/05/2026; vf: fecha actual} |
+| stockMinimo | Umbral del stock disponible que dispara la alerta de stock bajo (RN-24). | — | Numérico (entero) | Continuo: {vi: 0; vf: n} |
+| estadoProducto | Estado del producto (baja lógica). | 1 | Booleano | Discreto: {(1, ACTIVO); (0, INACTIVO)} |
+| nroLote | Número de lote impreso de fábrica en la caja (clave, único en todo el sistema) (RN-03). | 6 | Alfanumérico | Texto libre |
+| fechaVencimiento | Fecha de vencimiento impresa de fábrica; vale para todo el lote (RN-04, RN-20). | — | Fecha | Continuo: {vi: 01/01/2000; vf: n} |
+| fechaIngreso | Fecha y hora del primer ingreso del lote. | — | Fecha y hora | Continuo: {vi: 01/01/2026; vf: fecha actual} |
+| cantVigentes | Unidades vigentes del lote, en la habitación de vigentes (RN-05). | — | Numérico (entero) | Continuo: {vi: 0; vf: n} |
+| cantVencidos | Unidades del lote trasladadas a la habitación de vencidos por vencimiento (RN-05, RN-25). | — | Numérico (entero) | Continuo: {vi: 0; vf: n} |
+| cantFallados | Unidades falladas del lote, separadas con los vencidos hasta el retiro (RN-05, RN-22). | — | Numérico (entero) | Continuo: {vi: 0; vf: n} |
+| nroMovimiento | Número del movimiento de stock (clave). | — | Numérico (entero) | Continuo: {vi: 1; vf: n} |
+| tipoMovimiento | Tipo de operación de stock. | 15 | Alfanumérico | Discreto: {INGRESO; SALIDA; FALLA; TRASLADO; RETIRO_FABRICA; AJUSTE} |
+| fechaHora | Fecha y hora del movimiento (RN-07). | — | Fecha y hora | Continuo: {vi: 01/01/2026; vf: fecha actual} |
+| observacion | Comentario libre del movimiento. | 200 | Alfanumérico | Texto libre |
+| tipoCantidad | Cantidad del lote que afecta el detalle (en falla y traslado, la de destino). | 15 | Alfanumérico | Discreto: {VIGENTES; VENCIDOS; FALLADOS} |
+| cantidad | Unidades que mueve el detalle. | — | Numérico (entero) | Continuo: {vi: 1; vf: n} |
+| motivo | Motivo de la falla o del ajuste (RN-16). | 150 | Alfanumérico | Texto libre |
+| cantidadAnterior | En un ajuste, la cantidad que tenía el lote antes de corregirla. | — | Numérico (entero) | Continuo: {vi: 0; vf: n} |
+| cantidadNueva | En un ajuste, la cantidad real contada que reemplaza a la anterior. | — | Numérico (entero) | Continuo: {vi: 0; vf: n} |
+| cantidadVigentes | En un ingreso, unidades que llegan en buen estado (vigentes). | — | Numérico (entero) | Continuo: {vi: 0; vf: n} |
+| cantidadFalladas | En un ingreso, unidades que llegan falladas. | — | Numérico (entero) | Continuo: {vi: 0; vf: n} |
