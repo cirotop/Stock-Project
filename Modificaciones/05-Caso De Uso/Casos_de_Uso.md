@@ -119,13 +119,13 @@ Modificación 1.a.1 El sistema muestra "La categoría no existe".
 **Camino básico (alta):**
 1. El Administrador lee el código de barras del producto.
 2. El sistema verifica que el código de barras no exista.
-3. El Administrador ingresa nombre, presentación, descripción, categoría y stock mínimo.
+3. El Administrador ingresa nombre, descripción, categoría y stock mínimo.
 4. El sistema guarda el producto activo.
 
 **Camino básico (modificación):**
 1. El Administrador lee el código de barras del producto.
 2. El sistema muestra sus datos.
-3. El Administrador cambia nombre, presentación, descripción, categoría o stock mínimo.
+3. El Administrador cambia nombre, descripción, categoría o stock mínimo.
 4. El sistema guarda los cambios.
 
 **Camino básico (baja):**
@@ -161,7 +161,7 @@ Modificación 1.a.1 / Baja 1.a.1 El sistema muestra "El producto no existe".
 3. El usuario ingresa el número de lote, la fecha de vencimiento y la cantidad de unidades sanas, tal como vienen de fábrica.
 4. Si vienen unidades falladas, el usuario ingresa su cantidad y el motivo.
 5. El sistema verifica que el número de lote no exista.
-6. El sistema crea el lote con sus vigentes sanas y vigentes falladas.
+6. El sistema crea el lote con sus vigentes sanas y sus fallados.
 7. El sistema registra un movimiento de INGRESO con la fecha y hora, el usuario y su detalle.
 
 **Caminos alternativos:**
@@ -230,7 +230,7 @@ Modificación 1.a.1 / Baja 1.a.1 El sistema muestra "El producto no existe".
 1. El usuario lee el código de barras y elige el lote.
 2. El sistema muestra las vigentes sanas del lote.
 3. El usuario ingresa la cantidad de unidades falladas y el motivo.
-4. El sistema pasa esa cantidad de vigentes sanas a vigentes falladas.
+4. El sistema pasa esa cantidad de vigentes sanas a fallados.
 5. El sistema registra un movimiento de FALLA con su detalle.
 
 **Caminos alternativos:**
@@ -241,7 +241,7 @@ Modificación 1.a.1 / Baja 1.a.1 El sistema muestra "El producto no existe".
 3.b No se ingresó el motivo.
 3.b.1 El sistema pide el motivo.
 
-**Postcondiciones:** Las unidades falladas quedan separadas de las sanas y el lote aparece en la alerta "fallados sin trasladar" (RN-22).
+**Postcondiciones:** Las unidades falladas quedan separadas de las sanas y se guardan junto con los vencidos hasta el retiro de fábrica (RN-22).
 
 **Escenario de éxito:** la falla quedó registrada con su motivo.
 
@@ -256,23 +256,23 @@ Modificación 1.a.1 / Baja 1.a.1 El sistema muestra "El producto no existe".
 **Precondiciones:** El usuario inició sesión.
 
 **Camino básico:**
-1. El usuario consulta los lotes pendientes de traslado (alertas "vencidos en vigentes" y "fallados sin trasladar").
+1. El usuario consulta los lotes pendientes de traslado (alerta "vencidos en vigentes").
 2. El usuario lleva una caja a la habitación de vencidos y lee su código de barras y su lote.
-3. El sistema pasa a la habitación de vencidos todo lo pendiente del lote: si está vencido, sus vigentes sanas pasan a vencidos por vencimiento; sus vigentes falladas pasan a vencidos por falla.
+3. El sistema pasa las vigentes sanas del lote vencido a vencidos.
 4. El usuario repite los pasos 2 y 3 por cada lote que traslada. Si un lote viene en varias cajas, se lee una vez, cuando ya se movieron todas sus cajas; las lecturas repetidas del mismo lote en un traslado se ignoran.
 5. El sistema registra un movimiento de TRASLADO con un detalle por lote y por cantidad trasladada.
 
 **Caminos alternativos:**
 2.a El número de lote no existe.
 2.a.1 El sistema muestra "El lote no existe" y vuelve al paso 2.
-3.a El lote no tiene nada pendiente (no está vencido con vigentes sanas y no tiene vigentes falladas).
+3.a El lote no tiene nada pendiente (no está vencido o no le quedan vigentes sanas).
 3.a.1 El sistema muestra "El lote no tiene unidades pendientes de traslado" y vuelve al paso 2.
 
-**Postcondiciones:** Los lotes trasladados salen de las alertas de pendientes. Los que no se trasladaron siguen en sus alertas. Queda la fecha en que cada lote entró a la habitación de vencidos.
+**Postcondiciones:** Los lotes trasladados salen de la alerta "vencidos en vigentes". Los que no se trasladaron siguen en la alerta. Queda la fecha en que cada lote entró a la habitación de vencidos.
 
 **Escenario de éxito:** el traslado quedó registrado lote por lote.
 
-**Reglas:** RN-07, RN-08, RN-21, RN-22, RN-25.
+**Reglas:** RN-07, RN-08, RN-21, RN-25.
 
 ---
 
@@ -284,9 +284,9 @@ Modificación 1.a.1 / Baja 1.a.1 El sistema muestra "El producto no existe".
 
 **Camino básico:**
 1. El Administrador elige registrar el retiro de fábrica.
-2. El sistema muestra todo lo que está en la habitación de vencidos, por lote, con sus vencidos por vencimiento y por falla.
+2. El sistema muestra todo lo que está en la habitación de vencidos, por lote, con sus vencidos y sus fallados.
 3. El Administrador confirma el retiro.
-4. El sistema pone en cero las cantidades de vencidos de todos esos lotes.
+4. El sistema pone en cero los vencidos y los fallados de todos esos lotes.
 5. El sistema registra un movimiento de RETIRO_FABRICA con un detalle por cada lote y cantidad retirada.
 
 **Caminos alternativos:**
@@ -311,7 +311,7 @@ Modificación 1.a.1 / Baja 1.a.1 El sistema muestra "El producto no existe".
 
 **Camino básico:**
 1. El Administrador lee el código de barras y elige el lote.
-2. El sistema muestra las cuatro cantidades del lote.
+2. El sistema muestra las tres cantidades del lote.
 3. El Administrador elige la cantidad a corregir, ingresa la cantidad real contada y el motivo.
 4. El sistema reemplaza la cantidad anterior por la nueva.
 5. El sistema registra un movimiento de AJUSTE con la cantidad anterior, la nueva y el motivo.
@@ -342,11 +342,10 @@ Modificación 1.a.1 / Baja 1.a.1 El sistema muestra "El producto no existe".
 
 **Camino básico:**
 1. El usuario abre el panel de alertas (también se muestra al iniciar sesión).
-2. El sistema calcula y muestra cuatro listados:
+2. El sistema calcula y muestra tres listados:
    - Stock bajo: productos activos con stock disponible menor a su stock mínimo (RN-24).
    - Próximos a vencer: lotes no vencidos con vigentes sanas que vencen dentro de 15 días (RN-23).
    - Vencidos en vigentes: lotes vencidos con vigentes sanas (RN-21).
-   - Fallados sin trasladar: lotes con vigentes falladas (RN-22).
 
 **Caminos alternativos:**
 2.a Un listado no tiene elementos.
@@ -356,7 +355,7 @@ Modificación 1.a.1 / Baja 1.a.1 El sistema muestra "El producto no existe".
 
 **Escenario de éxito:** el usuario sabe qué reponer, qué está por vencer y qué tiene que trasladar.
 
-**Reglas:** RN-20 a RN-24.
+**Reglas:** RN-20, RN-21, RN-23, RN-24.
 
 ---
 
@@ -369,7 +368,7 @@ Modificación 1.a.1 / Baja 1.a.1 El sistema muestra "El producto no existe".
 **Camino básico:**
 1. El usuario lee el código de barras del producto.
 2. El sistema muestra el producto, su stock disponible y su stock mínimo.
-3. El sistema muestra cada lote con su fecha de vencimiento, si está vencido, sus cuatro cantidades y su total físico.
+3. El sistema muestra cada lote con su fecha de vencimiento, si está vencido, sus tres cantidades y su total físico.
 
 **Caminos alternativos:**
 1.a El código de barras no corresponde a ningún producto.

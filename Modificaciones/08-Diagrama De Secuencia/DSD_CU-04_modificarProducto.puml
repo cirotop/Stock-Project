@@ -27,14 +27,14 @@ participant "<u>rp:«Singleton»RegistroDeProductos</u>" as rp
 participant "<u>rc:«Singleton»RegistroDeCategorias</u>" as rc
 participant "<u>pr:Producto</u>" as pr
 
-u -> cp ++ : modificarProducto(codigoBarras : String, nombreProducto : String, presentacion : String, descripcionProducto : String, nombreCategoria : String, stockMinimo : int)
+u -> cp ++ : modificarProducto(codigoBarras : String, nombreProducto : String, descripcionProducto : String, nombreCategoria : String, stockMinimo : int)
 cp -> rp ++ : buscarProducto(codigoBarras : String)
 rp --> cp -- : «pr : Producto»
 alt pr existe
   cp -> rc ++ : buscarCategoria(nombreCategoria : String)
   rc --> cp -- : «cat : Categoria»
   alt cat existe
-    cp -> pr ++ : modificar(nombreProducto, presentacion, descripcionProducto, cat, stockMinimo)
+    cp -> pr ++ : modificar(nombreProducto, descripcionProducto, cat, stockMinimo)
     pr --> cp --
     cp --> u : «"producto modificado" : String»
   else la categoría no existe

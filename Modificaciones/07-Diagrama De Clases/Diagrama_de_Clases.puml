@@ -7,7 +7,7 @@
 ' cuenta corriente, medios de pago, caja, facturacion y proveedores.
 ' Las entidades se identifican por su clave natural. El Lote se identifica solo por su
 ' numero, unico en todo el sistema (RN-03).
-' Cada lote reparte sus unidades en cuatro cantidades (RN-05). "Vencido" no se guarda:
+' Cada lote reparte sus unidades en tres cantidades (RN-05): vigentes sanas, vencidos y fallados. "Vencido" no se guarda:
 ' se calcula con la fecha de vencimiento (RN-20).
 ' Toda operacion de stock es un Movimiento con un DetalleMovimiento por lote y tipo de
 ' cantidad afectada (RN-07).
@@ -46,9 +46,8 @@ enum TipoMovimiento {
 
 enum TipoCantidad {
   VIGENTES_SANAS
-  VIGENTES_FALLADAS
-  VENCIDOS_POR_VENCIMIENTO
-  VENCIDOS_POR_FALLA
+  VENCIDOS
+  FALLADOS
 }
 
 class RenglonSalida <<datatype>> {
@@ -61,7 +60,6 @@ class PanelAlertas <<datatype>> {
   + stockBajo : Producto[]
   + proximosAVencer : Lote[]
   + vencidosEnVigentes : Lote[]
-  + falladosSinTrasladar : Lote[]
 }
 
 class ConsultaStock <<datatype>> {
@@ -128,13 +126,12 @@ class RegistroDeProductos <<Singleton>> {
 class Producto {
   - codigoBarras : String  <<clave>>
   - nombreProducto : String
-  - presentacion : String
   - descripcionProducto : String
   - stockMinimo : int
   - estadoProducto : boolean
   --
-  + {static} crear(codigoBarras : String, nombreProducto : String, presentacion : String, descripcionProducto : String, categoria : Categoria, stockMinimo : int, responsable : Usuario) : Producto
-  + modificar(nombreProducto : String, presentacion : String, descripcionProducto : String, categoria : Categoria, stockMinimo : int) : void
+  + {static} crear(codigoBarras : String, nombreProducto : String, descripcionProducto : String, categoria : Categoria, stockMinimo : int, responsable : Usuario) : Producto
+  + modificar(nombreProducto : String, descripcionProducto : String, categoria : Categoria, stockMinimo : int) : void
   + darBaja() : void
   + estaActivo() : boolean
   + getCodigoBarras() : String
@@ -154,7 +151,6 @@ class RegistroDeLotes <<Singleton>> {
   + agregarLote(lote : Lote) : void
   + listarProximosAVencer(dias : int) : Lote[]
   + listarVencidosEnVigentes() : Lote[]
-  + listarFalladosSinTrasladar() : Lote[]
   + listarLotesEnVencidos() : Lote[]
 }
 
@@ -163,9 +159,8 @@ class Lote {
   - fechaVencimiento : Date
   - fechaIngreso : Date
   - cantVigentesSanas : int
-  - cantVigentesFalladas : int
-  - cantVencidosPorVencimiento : int
-  - cantVencidosPorFalla : int
+  - cantVencidos : int
+  - cantFallados : int
   --
   + {static} crear(nroLote : String, producto : Producto, fechaVencimiento : Date, cantidadSanas : int, cantidadFalladas : int) : Lote
   + coincide(producto : Producto, fechaVencimiento : Date) : boolean
@@ -229,8 +224,8 @@ class ControladorGestionarCategoria {
   + modificarCategoria(nombreCategoria : String, descripcionCategoria : String) : String
 }
 class ControladorGestionarProducto {
-  + altaProducto(codigoBarras : String, nombreProducto : String, presentacion : String, descripcionProducto : String, nombreCategoria : String, stockMinimo : int) : String
-  + modificarProducto(codigoBarras : String, nombreProducto : String, presentacion : String, descripcionProducto : String, nombreCategoria : String, stockMinimo : int) : String
+  + altaProducto(codigoBarras : String, nombreProducto : String, descripcionProducto : String, nombreCategoria : String, stockMinimo : int) : String
+  + modificarProducto(codigoBarras : String, nombreProducto : String, descripcionProducto : String, nombreCategoria : String, stockMinimo : int) : String
   + darBajaProducto(codigoBarras : String) : String
 }
 class ControladorRegistrarIngreso {

@@ -9,9 +9,8 @@
 //
 // El stock se controla por LOTE. El numero de lote es unico en todo el sistema (RN-03):
 // lo imprime la fabrica en la caja junto con la fecha de vencimiento (RN-04).
-// Cada lote reparte sus unidades en cuatro cantidades (RN-05): vigentes sanas y
-// vigentes falladas (habitacion de vigentes), vencidos por vencimiento y vencidos por
-// falla (habitacion de vencidos).
+// Cada lote reparte sus unidades en tres cantidades (RN-05): vigentes sanas (habitacion
+// de vigentes), vencidos y fallados (separados en la habitacion de vencidos).
 // Toda operacion de stock es un Movimiento con un detalle por lote (RN-07).
 
 graph DER_Chen {
@@ -58,7 +57,6 @@ graph DER_Chen {
   // -- Producto (stockDisponible es derivado) --
   A_codigoBarras        [label=<<U>codigoBarras</U>>];
   A_nombreProducto      [label="nombreProducto"];
-  A_presentacion        [label="presentacion"];
   A_descripcionProducto [label="descripcionProducto"];
   A_stockMinimo         [label="stockMinimo"];
   A_estadoProducto      [label="estadoProducto"];
@@ -69,9 +67,8 @@ graph DER_Chen {
   A_fechaVenc        [label="fechaVencimiento"];
   A_fechaIngreso     [label="fechaIngreso"];
   A_cantVigSanas     [label="cantVigentesSanas"];
-  A_cantVigFalladas  [label="cantVigentesFalladas"];
-  A_cantVencPorVenc  [label="cantVencidosPorVencimiento"];
-  A_cantVencPorFalla [label="cantVencidosPorFalla"];
+  A_cantVencidos     [label="cantVencidos"];
+  A_cantFallados     [label="cantFallados"];
   A_totalFisico      [label="totalFisico", style="filled,dashed", fillcolor="#F7F7F7"];
   A_estaVencido      [label="estaVencido", style="filled,dashed", fillcolor="#F7F7F7"];
 
@@ -93,9 +90,9 @@ graph DER_Chen {
   Rol        -- {A_nombreRol A_descripcionRol};
   Usuario    -- {A_nombreUsuario A_contrasena A_nombreCompleto A_estadoUsuario};
   Categoria  -- {A_nombreCategoria A_descripcionCategoria};
-  Producto   -- {A_codigoBarras A_nombreProducto A_presentacion A_descripcionProducto A_stockMinimo A_estadoProducto};
+  Producto   -- {A_codigoBarras A_nombreProducto A_descripcionProducto A_stockMinimo A_estadoProducto};
   Producto   -- {A_stockDisponible} [style=dashed];
-  Lote       -- {A_nroLote A_fechaVenc A_fechaIngreso A_cantVigSanas A_cantVigFalladas A_cantVencPorVenc A_cantVencPorFalla};
+  Lote       -- {A_nroLote A_fechaVenc A_fechaIngreso A_cantVigSanas A_cantVencidos A_cantFallados};
   Lote       -- {A_totalFisico A_estaVencido} [style=dashed];
   Movimiento -- {A_nroMovimiento A_tipoMovimiento A_fechaHora A_observacion};
   DetalleMovimiento -- {A_tipoCantidad A_cantidad A_motivo A_cantidadAnterior A_cantidadNueva};

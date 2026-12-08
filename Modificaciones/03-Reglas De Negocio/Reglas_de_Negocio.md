@@ -10,7 +10,7 @@ Reglas del sistema de control de stock por lote, alineadas a las entrevistas 1 a
 - **RN-02** Cada producto se identifica por su código de barras de fábrica, que es único y no se repite entre productos.
 - **RN-03** El número de lote es único en todo el sistema: lo asigna la fábrica, está controlado por ANMAT y nunca se repite (la distribuidora maneja una sola marca).
 - **RN-04** Cada lote pertenece a un único producto y tiene una única fecha de vencimiento, impresa de fábrica en la caja junto con el número de lote (Disp. ANMAT 7809/2022). La distribuidora no define ni modifica esos datos.
-- **RN-05** El stock de un lote se registra en cuatro cantidades: vigentes sanas, vigentes falladas (ambas en la habitación de vigentes), vencidos por vencimiento y vencidos por falla (ambas en la habitación de vencidos).
+- **RN-05** El stock de un lote se registra en tres cantidades: vigentes sanas (en la habitación de vigentes), vencidos y fallados (ambas separadas en la habitación de vencidos).
 - **RN-06** Cada producto tiene definido un stock mínimo.
 - **RN-07** Toda operación de stock (ingreso, salida, falla, traslado, retiro de fábrica y ajuste) se registra como un movimiento con su tipo, el usuario que la realizó, la fecha y hora y un detalle por lote.
 - **RN-08** La mercadería vencida y la fallada se guardan segregadas en la habitación de vencidos hasta que la fábrica las retira (Disp. ANMAT 2069/18, Buenas Prácticas de Distribución).
@@ -33,14 +33,14 @@ Reglas del sistema de control de stock por lote, alineadas a las entrevistas 1 a
 
 - **RN-20** Un lote pasa a estar vencido automáticamente cuando su fecha de vencimiento es igual o anterior a la fecha actual. El vencimiento alcanza al lote entero; nadie lo marca a mano.
 - **RN-21** Si un lote está vencido y todavía tiene vigentes sanas, el sistema lo muestra en la alerta "vencidos en vigentes" hasta que se registra su traslado.
-- **RN-22** Si un lote tiene vigentes falladas, el sistema lo muestra en la alerta "fallados sin trasladar" hasta que se registra su traslado.
+- **RN-22** Al registrar una falla, las unidades pasan de vigentes sanas a fallados y se separan junto con los vencidos hasta el retiro de fábrica.
 - **RN-23** Cuando faltan 15 días o menos para la fecha de vencimiento de un lote no vencido que tiene vigentes sanas, el sistema lo muestra en la alerta "próximos a vencer".
 - **RN-24** Cuando el stock disponible de un producto activo queda por debajo de su stock mínimo, el sistema lo muestra en la alerta "stock bajo".
-- **RN-25** Al registrar el traslado de un lote, el sistema pasa a la habitación de vencidos todo lo pendiente de ese lote: si está vencido, sus vigentes sanas pasan a vencidos por vencimiento; sus vigentes falladas pasan a vencidos por falla.
-- **RN-26** Al registrar el retiro de fábrica, el sistema pone en cero las cantidades de vencidos por vencimiento y vencidos por falla de todos los lotes, en un solo movimiento con un detalle por cada lote afectado.
+- **RN-25** Al registrar el traslado de un lote vencido, el sistema pasa todas sus vigentes sanas a vencidos.
+- **RN-26** Al registrar el retiro de fábrica, el sistema pone en cero las cantidades de vencidos y de fallados de todos los lotes, en un solo movimiento con un detalle por cada lote y cantidad afectada.
 
 ## Cálculos
 
-- **Total físico del lote** = vigentes sanas + vigentes falladas + vencidos por vencimiento + vencidos por falla. Coincide con lo que hay de ese lote en el edificio.
+- **Total físico del lote** = vigentes sanas + vencidos + fallados. Coincide con lo que hay de ese lote en el edificio.
 - **Lote vencido** = fecha de vencimiento ≤ fecha actual (RN-20).
 - **Stock disponible del producto** = suma de las vigentes sanas de sus lotes no vencidos. Es el que se compara con el stock mínimo (RN-24).

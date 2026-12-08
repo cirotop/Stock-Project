@@ -396,14 +396,14 @@ participant "<u>cp:ControladorGestionarProducto</u>" as cp
 participant "<u>rp:«Singleton»RegistroDeProductos</u>" as rp
 participant "<u>rc:«Singleton»RegistroDeCategorias</u>" as rc
 participant "<u>:Producto</u>" as ProductoClase
-u -> cp ++ : altaProducto(codigoBarras : String, nombreProducto : String, presentacion : String, descripcionProducto : String, nombreCategoria : String, stockMinimo : int)
+u -> cp ++ : altaProducto(codigoBarras : String, nombreProducto : String, descripcionProducto : String, nombreCategoria : String, stockMinimo : int)
 cp -> rp ++ : buscarProducto(codigoBarras : String)
 rp --> cp -- : «existente : Producto»
 alt existente = null
   cp -> rc ++ : buscarCategoria(nombreCategoria : String)
   rc --> cp -- : «cat : Categoria»
   alt cat existe
-    cp -> ProductoClase ++ : crear(codigoBarras, nombreProducto, presentacion, descripcionProducto, cat, stockMinimo, adm)
+    cp -> ProductoClase ++ : crear(codigoBarras, nombreProducto, descripcionProducto, cat, stockMinimo, adm)
     create participant "<u>pr:Producto</u>" as pr
     ProductoClase -> pr : <<create>>
     ProductoClase --> cp -- : «pr : Producto»
@@ -461,14 +461,14 @@ participant "<u>rp:«Singleton»RegistroDeProductos</u>" as rp
 participant "<u>rc:«Singleton»RegistroDeCategorias</u>" as rc
 participant "<u>pr:Producto</u>" as pr
 
-u -> cp ++ : modificarProducto(codigoBarras : String, nombreProducto : String, presentacion : String, descripcionProducto : String, nombreCategoria : String, stockMinimo : int)
+u -> cp ++ : modificarProducto(codigoBarras : String, nombreProducto : String, descripcionProducto : String, nombreCategoria : String, stockMinimo : int)
 cp -> rp ++ : buscarProducto(codigoBarras : String)
 rp --> cp -- : «pr : Producto»
 alt pr existe
   cp -> rc ++ : buscarCategoria(nombreCategoria : String)
   rc --> cp -- : «cat : Categoria»
   alt cat existe
-    cp -> pr ++ : modificar(nombreProducto, presentacion, descripcionProducto, cat, stockMinimo)
+    cp -> pr ++ : modificar(nombreProducto, descripcionProducto, cat, stockMinimo)
     pr --> cp --
     cp --> u : «"producto modificado" : String»
   else la categoría no existe
@@ -622,7 +622,7 @@ else producto activo
       mov --> ci --
     end
     opt cantidadFalladas > 0
-      ci -> mov ++ : agregarDetalle(lo, VIGENTES_FALLADAS, cantidadFalladas, motivo)
+      ci -> mov ++ : agregarDetalle(lo, FALLADOS, cantidadFalladas, motivo)
       mov --> ci --
     end
     ci -> rm ++ : agregarMovimiento(mov : Movimiento)
@@ -785,13 +785,13 @@ else hay motivo
     cf --> u : «"La cantidad supera las unidades sanas del lote" : String»
   else cantidad válida
     cf -> lo ++ : marcarFalladas(cantidad : int)
-    note right of lo : vigentes sanas -= cantidad\nvigentes falladas += cantidad
+    note right of lo : vigentes sanas -= cantidad\nfallados += cantidad (RN-22)
     lo --> cf --
     cf -> MovClase ++ : crear(FALLA, u, "")
     create participant "<u>mov:Movimiento</u>" as mov
     MovClase -> mov : <<create>>
     MovClase --> cf -- : «mov : Movimiento»
-    cf -> mov ++ : agregarDetalle(lo, VIGENTES_FALLADAS, cantidad, motivo)
+    cf -> mov ++ : agregarDetalle(lo, FALLADOS, cantidad, motivo)
     mov --> cf --
     cf -> rm ++ : agregarMovimiento(mov : Movimiento)
     rm --> cf --
@@ -861,8 +861,8 @@ group bucle [para cada nroLote de nrosLote]
     ct --> u : «"El lote no existe" : String»
   else pendiente
     ct -> lo ++ : trasladar(mov : Movimiento)
-    note right of lo : si está vencido: vigentes sanas -> vencidos por vencimiento\nvigentes falladas -> vencidos por falla (RN-25)
-    lo -> mov ++ : agregarDetalle(lotes[i], VENCIDOS_POR_VENCIMIENTO / VENCIDOS_POR_FALLA, cantidad, "")
+    note right of lo : lote vencido: vigentes sanas -> vencidos (RN-25)
+    lo -> mov ++ : agregarDetalle(lotes[i], VENCIDOS, cantidad, "")
     mov --> lo --
     lo --> ct --
   else sin pendientes
@@ -934,8 +934,8 @@ else hay mercadería en la habitación de vencidos
   MovClase --> cr -- : «mov : Movimiento»
   group bucle [para cada lote de lotes]
     cr -> lo ++ : retirar(mov : Movimiento)
-    note right of lo : vencidos por vencimiento = 0\nvencidos por falla = 0 (RN-26)
-    lo -> mov ++ : agregarDetalle(lotes[i], VENCIDOS_POR_VENCIMIENTO / VENCIDOS_POR_FALLA, cantidad, "")
+    note right of lo : vencidos = 0\nfallados = 0 (RN-26)
+    lo -> mov ++ : agregarDetalle(lotes[i], VENCIDOS / FALLADOS, cantidad, "")
     mov --> lo --
     lo --> cr --
   end
@@ -1073,9 +1073,6 @@ rl --> cal -- : «proximos : Lote[]»
 cal -> rl ++ : listarVencidosEnVigentes()
 note right of rl : lotes vencidos con vigentes sanas (RN-21)
 rl --> cal -- : «vencidosEnVigentes : Lote[]»
-cal -> rl ++ : listarFalladosSinTrasladar()
-note right of rl : lotes con vigentes falladas (RN-22)
-rl --> cal -- : «fallados : Lote[]»
 cal --> u : «panel : PanelAlertas»
 note right of u : un listado vacío se muestra como "Sin alertas"
 deactivate cal
@@ -1140,7 +1137,7 @@ alt pr existe
     lo --> cst -- : «total : int»
   end
   cst --> u : «resultado : ConsultaStock»
-  note right of u : muestra el producto, su stock disponible y mínimo, y cada lote\ncon su vencimiento, sus cuatro cantidades y su total físico
+  note right of u : muestra el producto, su stock disponible y mínimo, y cada lote\ncon su vencimiento, sus tres cantidades y su total físico
 else el producto no existe
   cst --> u : «"El producto no existe" : String»
 end

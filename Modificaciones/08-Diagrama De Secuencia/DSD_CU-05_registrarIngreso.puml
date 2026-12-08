@@ -72,7 +72,7 @@ else producto activo
       mov --> ci --
     end
     opt cantidadFalladas > 0
-      ci -> mov ++ : agregarDetalle(lo, VIGENTES_FALLADAS, cantidadFalladas, motivo)
+      ci -> mov ++ : agregarDetalle(lo, FALLADOS, cantidadFalladas, motivo)
       mov --> ci --
     end
     ci -> rm ++ : agregarMovimiento(mov : Movimiento)

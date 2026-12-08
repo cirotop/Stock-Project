@@ -4,6 +4,8 @@
 **Proyecto:** Stock Project – Distribuidora de productos capilares (cliente: Darío Fabián Conti)
 **Lugar de trabajo:** todo lo nuevo se escribe en `Modificaciones/`, copiando la estructura numerada de la raíz (`01-Entrevistas` … `08-Diagrama De Secuencia`). Las carpetas originales no se tocan; se usan solo como referencia.
 
+> **Cambio del 06/12/2026 (pedido del usuario):** el lote pasa de cuatro a **tres cantidades**: `cantVigentesSanas`, `cantVencidos` y `cantFallados` (`tipoCantidad` = VIGENTES_SANAS, VENCIDOS, FALLADOS). Una falla pasa las unidades directamente de vigentes sanas a fallados, que se guardan junto con los vencidos; desaparece la alerta "fallados sin trasladar" y el traslado solo mueve lotes vencidos. Se quita `presentacion` del producto. En el diccionario: nombreRol, nombreUsuario y nombreCompleto son alfabéticos; contraseña de hasta 25 caracteres; nroLote de longitud 6. Donde este documento diga otra cosa, manda este cambio.
+
 ---
 
 ## 1. Intención y por qué

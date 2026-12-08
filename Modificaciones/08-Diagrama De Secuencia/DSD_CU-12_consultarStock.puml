@@ -44,7 +44,7 @@ alt pr existe
     lo --> cst -- : «total : int»
   end
   cst --> u : «resultado : ConsultaStock»
-  note right of u : muestra el producto, su stock disponible y mínimo, y cada lote\ncon su vencimiento, sus cuatro cantidades y su total físico
+  note right of u : muestra el producto, su stock disponible y mínimo, y cada lote\ncon su vencimiento, sus tres cantidades y su total físico
 else el producto no existe
   cst --> u : «"El producto no existe" : String»
 end

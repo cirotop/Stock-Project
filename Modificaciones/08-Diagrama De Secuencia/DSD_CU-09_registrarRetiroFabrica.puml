@@ -40,8 +40,8 @@ else hay mercadería en la habitación de vencidos
   MovClase --> cr -- : «mov : Movimiento»
   group bucle [para cada lote de lotes]
     cr -> lo ++ : retirar(mov : Movimiento)
-    note right of lo : vencidos por vencimiento = 0\nvencidos por falla = 0 (RN-26)
-    lo -> mov ++ : agregarDetalle(lotes[i], VENCIDOS_POR_VENCIMIENTO / VENCIDOS_POR_FALLA, cantidad, "")
+    note right of lo : vencidos = 0\nfallados = 0 (RN-26)
+    lo -> mov ++ : agregarDetalle(lotes[i], VENCIDOS / FALLADOS, cantidad, "")
     mov --> lo --
     lo --> cr --
   end

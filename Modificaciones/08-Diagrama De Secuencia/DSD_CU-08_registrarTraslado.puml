@@ -45,8 +45,8 @@ group bucle [para cada nroLote de nrosLote]
     ct --> u : «"El lote no existe" : String»
   else pendiente
     ct -> lo ++ : trasladar(mov : Movimiento)
-    note right of lo : si está vencido: vigentes sanas -> vencidos por vencimiento\nvigentes falladas -> vencidos por falla (RN-25)
-    lo -> mov ++ : agregarDetalle(lotes[i], VENCIDOS_POR_VENCIMIENTO / VENCIDOS_POR_FALLA, cantidad, "")
+    note right of lo : lote vencido: vigentes sanas -> vencidos (RN-25)
+    lo -> mov ++ : agregarDetalle(lotes[i], VENCIDOS, cantidad, "")
     mov --> lo --
     lo --> ct --
   else sin pendientes

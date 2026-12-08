@@ -46,13 +46,13 @@ else hay motivo
     cf --> u : «"La cantidad supera las unidades sanas del lote" : String»
   else cantidad válida
     cf -> lo ++ : marcarFalladas(cantidad : int)
-    note right of lo : vigentes sanas -= cantidad\nvigentes falladas += cantidad
+    note right of lo : vigentes sanas -= cantidad\nfallados += cantidad (RN-22)
     lo --> cf --
     cf -> MovClase ++ : crear(FALLA, u, "")
     create participant "<u>mov:Movimiento</u>" as mov
     MovClase -> mov : <<create>>
     MovClase --> cf -- : «mov : Movimiento»
-    cf -> mov ++ : agregarDetalle(lo, VIGENTES_FALLADAS, cantidad, motivo)
+    cf -> mov ++ : agregarDetalle(lo, FALLADOS, cantidad, motivo)
     mov --> cf --
     cf -> rm ++ : agregarMovimiento(mov : Movimiento)
     rm --> cf --

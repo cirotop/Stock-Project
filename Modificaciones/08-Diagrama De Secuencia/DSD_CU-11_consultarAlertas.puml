@@ -36,9 +36,6 @@ rl --> cal -- : «proximos : Lote[]»
 cal -> rl ++ : listarVencidosEnVigentes()
 note right of rl : lotes vencidos con vigentes sanas (RN-21)
 rl --> cal -- : «vencidosEnVigentes : Lote[]»
-cal -> rl ++ : listarFalladosSinTrasladar()
-note right of rl : lotes con vigentes falladas (RN-22)
-rl --> cal -- : «fallados : Lote[]»
 cal --> u : «panel : PanelAlertas»
 note right of u : un listado vacío se muestra como "Sin alertas"
 deactivate cal

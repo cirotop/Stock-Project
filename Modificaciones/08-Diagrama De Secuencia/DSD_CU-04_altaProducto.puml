@@ -26,14 +26,14 @@ participant "<u>cp:ControladorGestionarProducto</u>" as cp
 participant "<u>rp:«Singleton»RegistroDeProductos</u>" as rp
 participant "<u>rc:«Singleton»RegistroDeCategorias</u>" as rc
 participant "<u>:Producto</u>" as ProductoClase
-u -> cp ++ : altaProducto(codigoBarras : String, nombreProducto : String, presentacion : String, descripcionProducto : String, nombreCategoria : String, stockMinimo : int)
+u -> cp ++ : altaProducto(codigoBarras : String, nombreProducto : String, descripcionProducto : String, nombreCategoria : String, stockMinimo : int)
 cp -> rp ++ : buscarProducto(codigoBarras : String)
 rp --> cp -- : «existente : Producto»
 alt existente = null
   cp -> rc ++ : buscarCategoria(nombreCategoria : String)
   rc --> cp -- : «cat : Categoria»
   alt cat existe
-    cp -> ProductoClase ++ : crear(codigoBarras, nombreProducto, presentacion, descripcionProducto, cat, stockMinimo, adm)
+    cp -> ProductoClase ++ : crear(codigoBarras, nombreProducto, descripcionProducto, cat, stockMinimo, adm)
     create participant "<u>pr:Producto</u>" as pr
     ProductoClase -> pr : <<create>>
     ProductoClase --> cp -- : «pr : Producto»
