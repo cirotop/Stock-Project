@@ -1,7 +1,7 @@
 <!-- portada -->
 INSTITUTO SUPERIOR PARTICULAR INCORPORADO N.º 9045 "ZONA OESTE"
 
-Técnico Superior en Desarrollo de Software — 2.º año
+Técnico Superior en Desarrollo de Software, 2.º año
 
 # Stock Proyect
 
@@ -15,57 +15,61 @@ Documento final
 
 **Integrantes:** Ciro Peñas · Juan Cruz Mansilla · Tiziano Barbaglia
 
-Rosario, Santa Fe — 2026
+Rosario, Santa Fe, 2026
 <!-- /portada -->
 
 # 1. Resumen
 
-Stock Proyect es un sistema de escritorio para controlar el stock de una distribuidora de productos capilares que trabaja con una sola marca. El sistema lleva la cuenta de cada producto **por lote**: cuántas unidades hay, en qué habitación del edificio están y en qué estado se encuentran (vigentes, vencidas o falladas).
+Stock Proyect es un sistema de escritorio para controlar el stock de una distribuidora de productos capilares que trabaja con una sola marca. De cada producto lleva la cuenta por lote: cuántas unidades hay, en qué habitación del edificio están y si están vigentes, vencidas o falladas.
 
-El cliente, Darío Fabián Conti, tenía el stock en papel y sin control de vencimientos. Su problema principal es que la mercadería vigente y la vencida se guardan en **dos habitaciones distintas del mismo edificio**, y era difícil detectar cuándo un producto vencido seguía en la habitación de vigentes o cuándo había entrado efectivamente a la de vencidos. Un vencido que se escapa es plata perdida y un riesgo con el cliente final.
+El cliente, Darío Fabián Conti, llevaba el stock en papel y no controlaba los vencimientos. La mercadería vigente y la vencida se guardan en dos habitaciones del mismo edificio, y con el papel era difícil saber si un producto vencido seguía en la habitación de vigentes o si ya lo habían pasado a la de vencidos. Cada vencido que sale con un pedido es plata perdida y un problema con el cliente final.
 
-El sistema resuelve eso registrando cada movimiento de mercadería por lote, calculando solo los vencimientos y avisando cuando hay algo fuera de lugar.
+Con el sistema, cada movimiento de mercadería se registra por lote. El sistema calcula solo qué lotes vencieron y avisa cuando un lote vencido sigue en la habitación de vigentes.
 
 # 2. Contexto normativo
 
-Los productos capilares son cosméticos regulados por la **ANMAT**. Cada unidad trae de fábrica su código de barras, su número de lote y su fecha de vencimiento; la distribuidora no los define, solo los registra.
+Los productos capilares son cosméticos y los regula la ANMAT. Cada unidad trae de fábrica su código de barras, su número de lote y su fecha de vencimiento. La distribuidora no define esos datos, los carga tal como vienen.
 
-- **Disposición ANMAT 7809/2022** (Reglamento MERCOSUR GMC 48/21): el rótulo de los cosméticos debe incluir número de lote y fecha de vencimiento.
-- **Disposición ANMAT 2069/18** (Buenas Prácticas de Distribución): los productos vencidos y los no conformes deben estar identificados y separados en un área específica hasta su devolución al proveedor.
-- **Disposición ANMAT 10100/23**: sanción a un distribuidor por mezclar productos vencidos con vigentes.
+Para el análisis tuvimos en cuenta tres disposiciones:
 
-El sistema refleja esa separación con la habitación de vencidos y avisa cuando lo vencido sigue mezclado con lo vigente.
+- Disposición ANMAT 7809/2022, que incorpora el Reglamento MERCOSUR GMC 48/21. Obliga a que el rótulo de los cosméticos tenga número de lote y fecha de vencimiento.
+- Disposición ANMAT 2069/18, de Buenas Prácticas de Distribución. Pide que los productos vencidos y los no conformes estén identificados y separados en un área propia hasta que se devuelvan al proveedor.
+- Disposición ANMAT 10100/23. Sancionó a un distribuidor que guardaba productos vencidos mezclados con los vigentes.
+
+En el sistema, esa área separada es la habitación de vencidos. Mientras un lote vencido tenga unidades en la habitación de vigentes, aparece en una alerta.
 
 # 3. Alcance
 
-**Incluye:** gestión de usuarios, categorías y productos; ingreso de mercadería por lote; salidas por lote; registro de fallas; traslado a la habitación de vencidos; retiro de fábrica; ajustes de stock; alertas y consultas de stock.
+El sistema cubre la gestión de usuarios, categorías y productos, el ingreso y la salida de mercadería por lote, el registro de fallas, el traslado a la habitación de vencidos, el retiro de fábrica, los ajustes de stock y las consultas y alertas de stock.
 
-**No incluye:** punto de venta (precios, cobros, medios de pago), clientes y cuenta corriente, caja, facturación, proveedores e integración con el sistema de la fábrica.
+Quedan afuera el punto de venta (precios, cobros y medios de pago), los clientes y su cuenta corriente, la caja, la facturación, los proveedores y la conexión con el sistema de la fábrica.
 
 # 4. Cómo se maneja el stock
 
-Cada lote reparte sus unidades en **tres cantidades**. La suma de las tres siempre coincide con lo que hay de ese lote físicamente en el edificio.
+Las unidades de cada lote se reparten en tres cantidades. Sumadas, dan lo que hay de ese lote en el edificio.
 
 | Cantidad | Habitación | Qué representa |
 | --- | --- | --- |
-| Vigentes | Vigentes | Unidades en buen estado. Son las únicas que pueden salir, siempre que el lote no esté vencido. |
+| Vigentes | Vigentes | Unidades en buen estado. Son las únicas que pueden salir, y solo si el lote no está vencido. |
 | Vencidos | Vencidos | Unidades de un lote vencido que ya se trasladaron. Esperan el retiro de fábrica. |
-| Fallados | Vencidos | Unidades falladas, separadas junto con los vencidos. Esperan el retiro de fábrica. |
+| Fallados | Vencidos | Unidades falladas, guardadas junto con los vencidos. Esperan el retiro de fábrica. |
 
-El vencimiento es del **lote entero** y nadie lo marca a mano: el sistema considera vencido un lote cuando llega su fecha de vencimiento.
+El vencimiento es del lote entero y nadie lo carga a mano: un lote pasa a estar vencido cuando llega su fecha de vencimiento.
 
 ## Circuito de la mercadería
 
-1. **Ingreso:** llega una caja, se lee el código de barras y se cargan el número de lote, la fecha de vencimiento y la cantidad. Si vienen unidades falladas, se cargan como fallados con su motivo.
-2. **Salida:** se lee el código de barras y el lote de cada caja que sale y se indica la cantidad. Cada lote descuenta lo suyo (por ejemplo, 3 unidades del lote 500 y 7 del lote 502). Un lote vencido no se puede elegir: el sistema avisa "El producto está vencido".
-3. **Falla:** si se detecta una falla, las unidades pasan de vigentes a fallados y se separan con los vencidos.
-4. **Vencimiento:** al llegar la fecha, el lote queda vencido y aparece en la alerta "vencidos en vigentes" mientras tenga unidades en la habitación de vigentes.
-5. **Traslado:** al mover el lote a la habitación de vencidos se lee la caja y el sistema pasa sus vigentes a vencidos. La alerta desaparece.
-6. **Retiro de fábrica:** la fábrica se lleva todo lo que hay en la habitación de vencidos y se registra en una sola operación, sin leer unidad por unidad.
+1. Cuando llega una caja, se lee el código de barras y se cargan el número de lote, la fecha de vencimiento y la cantidad. Si vienen unidades falladas, se cargan como fallados, con el motivo.
+2. En una salida se lee el código de barras y el lote de cada caja y se indica la cantidad. Cada lote descuenta sus unidades, por ejemplo 3 del lote 500 y 7 del lote 502. Si el lote está vencido, el sistema no deja elegirlo y muestra "El producto está vencido".
+3. Si aparece una unidad fallada, se registra la falla. Esas unidades pasan de vigentes a fallados y se llevan con los vencidos.
+4. Cuando llega la fecha de vencimiento, el lote queda vencido. Mientras tenga unidades en la habitación de vigentes, aparece en la alerta "vencidos en vigentes".
+5. Al llevar el lote a la habitación de vencidos se lee la caja. El sistema pasa sus vigentes a vencidos y el lote sale de la alerta.
+6. Cuando la fábrica se lleva lo vencido y lo fallado, se registra todo en una sola operación, sin leer unidad por unidad.
 
-Cada una de estas operaciones queda registrada como un **movimiento**, con su tipo, la fecha y hora, el usuario que la hizo y un detalle por lote.
+Cada una de estas operaciones se guarda como un movimiento, con el tipo, la fecha y hora, el usuario que la hizo y un detalle por lote.
 
 # 5. Usuarios y permisos
+
+Hay dos roles. El empleado hace el trabajo diario con la mercadería. El administrador puede hacer lo mismo y además maneja los usuarios, las categorías, los productos, el retiro de fábrica y los ajustes de stock.
 
 | Función | Administrador | Empleado |
 | --- | --- | --- |
@@ -77,17 +81,17 @@ Cada una de estas operaciones queda registrada como un **movimiento**, con su ti
 
 # 6. Alertas
 
-Al ingresar al sistema se muestra un panel con tres listados:
+Al iniciar sesión, el sistema muestra un panel con tres listas:
 
-- **Stock bajo:** productos activos cuyo stock disponible (vigentes de lotes no vencidos) está por debajo de su stock mínimo.
-- **Próximos a vencer:** lotes con unidades vigentes que vencen dentro de los próximos 15 días.
-- **Vencidos en vigentes:** lotes vencidos que todavía tienen unidades en la habitación de vigentes.
+- Stock bajo: productos activos que tienen menos stock disponible que su stock mínimo. El stock disponible son las vigentes de los lotes que no vencieron.
+- Próximos a vencer: lotes con unidades vigentes que vencen en los próximos 15 días.
+- Vencidos en vigentes: lotes vencidos que todavía tienen unidades en la habitación de vigentes.
 
 # 7. Diagrama de clases
 
-El diagrama muestra las entidades del sistema (Usuario, Rol, Categoría, Producto, Lote, Movimiento y DetalleMovimiento), los registros que guardan las colecciones y un controlador por cada caso de uso. El **Lote** concentra la lógica del stock: sus tres cantidades, el cálculo de si está vencido y las operaciones de salida, falla, traslado, retiro y ajuste. Cada operación genera un **Movimiento** con un **DetalleMovimiento** por lote afectado.
+El diagrama tiene las clases del dominio (Usuario, Rol, Categoría, Producto, Lote, Movimiento y DetalleMovimiento), un registro para cada colección y un controlador por caso de uso. Casi toda la lógica del stock está en Lote, que guarda las tres cantidades, sabe si está vencido y tiene las operaciones de salida, falla, traslado, retiro y ajuste. Cada operación crea un Movimiento con un DetalleMovimiento por cada lote que toca.
 
-Por su ancho, el diagrama se presenta en dos partes. El diagrama completo está en `07-Diagrama De Clases/DCC.png`.
+El diagrama es demasiado ancho para una hoja A4, así que va partido en dos y girado: para leerlo hay que girar la hoja. El original completo está en `07-Diagrama De Clases/DCC.png`.
 
 <!-- apaisado -->
 ### Parte 1: modelo de dominio y registros
@@ -101,7 +105,7 @@ Por su ancho, el diagrama se presenta en dos partes. El diagrama completo está 
 
 # 8. Casos de uso y diagramas de secuencia
 
-Se presentan los tres casos de uso que recorren el circuito principal de un lote: su ingreso, su salida y su traslado a la habitación de vencidos.
+Elegimos tres casos de uso que siguen a un lote desde que entra al edificio hasta que pasa a la habitación de vencidos. Cada uno va con su diagrama de secuencia.
 
 ## CU-05 - Registrar ingreso de mercadería
 
@@ -215,6 +219,6 @@ Se presentan los tres casos de uso que recorren el circuito principal de un lote
 
 # 9. Conclusión
 
-Stock Proyect reemplaza el control en papel por un registro por lote que le dice a la distribuidora, en todo momento, cuánto tiene de cada producto, dónde está y en qué estado. El punto más delicado para el cliente, que ningún vencido se mezcle con lo vigente, queda cubierto por el cálculo automático del vencimiento, el bloqueo de salidas de lotes vencidos, la alerta de vencidos en vigentes y el registro del traslado y del retiro de fábrica, en línea con lo que exige la normativa de ANMAT.
+Con Stock Proyect la distribuidora deja el control en papel y sabe, para cada producto, cuánto tiene, de qué lote y en qué habitación. Lo que más le preocupaba a Darío era que un vencido quedara mezclado con lo vigente. Para evitarlo, el sistema calcula el vencimiento de cada lote, no deja sacar lotes vencidos, avisa cuando uno sigue en la habitación de vigentes y registra el traslado y el retiro de fábrica. Es la separación que pide la Disposición ANMAT 2069/18.
 
-La documentación completa del análisis (entrevistas, requerimientos, reglas de negocio, diccionario de datos, casos de uso, DER y diagramas de secuencia) se encuentra en las carpetas 01 a 08 del proyecto.
+El resto del análisis (entrevistas, requerimientos, reglas de negocio, diccionario de datos, casos de uso, DER y diagramas de secuencia) está en las carpetas 01 a 08 del repositorio.
